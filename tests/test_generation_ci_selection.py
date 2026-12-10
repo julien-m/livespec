@@ -36,7 +36,7 @@ PENFLOW_PATH = ".ci-deps/penflow"
 PENFLOW_COMMIT = "dd356b95f8543d025b85632ce3998eed88fef07c"
 PENFLOW_JOBS = ("unit-tests", "integration-3a")
 # First ai-ressources revision whose documents match the shipped AST catalog source hashes.
-CORPUS_COMMIT = "fb126cd52560e7908243e85cae1543700ef7a9a3"
+CORPUS_COMMIT = "d618c176e94ee75cf3c006adade6e52d54441aee"
 CATALOG_DIR = REPO / "validator/conventions_ast/rule_catalog"
 # ubuntu-latest moved to 26.04, where the pinned Playwright cannot install Chromium.
 RUNNER_IMAGE = "ubuntu-24.04"
