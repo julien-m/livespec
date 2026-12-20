@@ -6,6 +6,8 @@ last_reviewed: 2026-10-16
 
 # Expectations — /spec-plan
 
+Use these expectations only to verify an explicitly selected historical certification run. For ordinary planning, read [the current delivery policy](../../../system/review-led-delivery.md) and update authorized plan and lifecycle records directly.
+
 ## 1. Purpose
 
 Generate a technical plan with sequence, state, and ER diagrams.
@@ -35,7 +37,7 @@ Generate a technical plan with sequence, state, and ER diagrams.
 
 **update:**
 - `.specs/features/<feature>/changelog.md`
-- `.specs/features/<feature>/spec.md`: only recognized lifecycle `status` and `updated` slots in frontmatter and the bounded header, through the official `livespec finalize apply` command; status becomes `Planned` and remains synchronized with README.
+- `.specs/features/<feature>/spec.md`: in the explicitly selected historical workflow, the official `livespec finalize apply` command updates only recognized lifecycle `status` and `updated` slots in frontmatter and the bounded header. Status becomes `Planned` and remains synchronized with README.
 
 **optional:**
 - `## Penflow Contract Inputs` in plan.md for UI features

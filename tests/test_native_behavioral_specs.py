@@ -13,12 +13,15 @@ to at least one test row.
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Callable
 from pathlib import Path
 
 import frontmatter  # type: ignore[import-untyped]
 import pytest
 
+from tests.test_visual_evidence import _write_png
+from validator import registry_links
 from validator.behavioral_grammar import (
     GenerationMode,
     detect_mode,
@@ -88,11 +91,174 @@ def test_detect_mode_mockup_derived_when_png_exists(specs_root: Path) -> None:
     assert detect_mode("foo", specs_root) is GenerationMode.MOCKUP_DERIVED
 
 
-def test_detect_mode_mockup_derived_when_pen_exists(specs_root: Path) -> None:
+def test_legacy_pen_is_only_a_candidate_in_historical_replay(specs_root: Path) -> None:
     pen = specs_root / "design" / "screens" / "foo.pen"
     pen.parent.mkdir(parents=True)
     pen.write_bytes(b"PENCIL")
-    assert detect_mode("foo", specs_root) is GenerationMode.MOCKUP_DERIVED
+    assert detect_mode("foo", specs_root) is GenerationMode.NATIVE_INTERVIEW
+    assert detect_mode("foo", specs_root, historical=True) is GenerationMode.MOCKUP_DERIVED
+
+
+def _reference_spec(specs_root: Path, rows: list[str], feature: str = "001-checkout") -> Path:
+    spec = specs_root / "features" / feature / "spec.md"
+    spec.parent.mkdir(parents=True, exist_ok=True)
+    spec.write_text(
+        "## Screens\n\n"
+        "| Screen | State | Profile | Variant | Reference | Revision | Approval |\n"
+        "|---|---|---|---|---|---|---|\n" + "\n".join(rows) + "\n",
+        encoding="utf-8",
+    )
+    return spec
+
+
+# @spec AC-005: Use the declared state and profile before registry candidates
+# — .specs/features/124-design-source-fidelity/spec.md#ac-005
+@pytest.mark.parametrize("revision", ["R2", ""])
+def test_declared_state_profile_and_variant_choose_the_approved_reference(
+    specs_root: Path, revision: str
+) -> None:
+    ready = (
+        "| checkout | ready | web | default | [Ready](../../design/screens/approved%20ready.png)"
+        f" | {revision} | [Decision](decision.md) |"
+    )
+    error = (
+        "| checkout | error | web | default | [Error](retry.png) | R2 | [Decision](decision.md) |"
+    )
+    spec = _reference_spec(specs_root, [ready, error, ready])
+    export = specs_root / "design/screens/approved ready.png"
+    export.parent.mkdir(parents=True)
+    export.write_bytes(b"image")
+    legacy = export.with_name("checkout.pen")
+    legacy.write_bytes(b"legacy")
+    assert (
+        detect_mode(
+            "checkout", specs_root, spec_path=spec, state="ready", profile="web", variant="default"
+        )
+        is GenerationMode.MOCKUP_DERIVED
+    )
+    logs: list[str] = []
+    artefact = run_mockup_derived(
+        "checkout",
+        specs_root,
+        asker=_const_asker("body"),
+        mockup_paths=[legacy],
+        log=logs.append,
+        spec_path=spec,
+        state="ready",
+        profile="web",
+        variant="default",
+    )
+    assert str(export) in logs[0]
+    assert artefact.frontmatter["derivedFrom"] == "native-mockups"
+    with pytest.raises(ValueError, match="design_reference_scope_unresolved"):
+        detect_mode("checkout", specs_root, spec_path=spec, profile="web")
+
+
+# @spec AC-001: Hold selection if the approved bytes changed
+# — .specs/features/124-design-source-fidelity/spec.md#ac-001
+@pytest.mark.parametrize("prefix", ["", "sha256:"])
+def test_changed_export_requires_its_new_approved_fingerprint(
+    specs_root: Path, prefix: str
+) -> None:
+    row = (
+        "| checkout | ready | web | default | [Export](ready.png)"
+        " | {revision} | [Decision](decision.md) |"
+    )
+    export = specs_root / "features/001-checkout/ready.png"
+    _write_png(export, (20, 40, 60))
+    approved_digest = hashlib.sha256(export.read_bytes()).hexdigest()
+    spec = _reference_spec(specs_root, [row.format(revision=prefix + approved_digest)])
+    assert detect_mode("checkout", specs_root, spec_path=spec) is GenerationMode.MOCKUP_DERIVED
+
+    _write_png(export, (200, 40, 60))
+    with pytest.raises(ValueError, match="design_reference_stale: checkout"):
+        detect_mode("checkout", specs_root, spec_path=spec)
+
+    replacement_digest = hashlib.sha256(export.read_bytes()).hexdigest()
+    spec.write_text(
+        spec.read_text(encoding="utf-8").replace(approved_digest, replacement_digest),
+        encoding="utf-8",
+    )
+    assert detect_mode("checkout", specs_root, spec_path=spec) is GenerationMode.MOCKUP_DERIVED
+
+
+def test_declared_explicit_sha256_must_be_well_formed(specs_root: Path) -> None:
+    spec = _reference_spec(
+        specs_root,
+        ["| checkout | ready | web | default | [Export](ready.png) | sha256:invalid | Decision |"],
+    )
+    _write_png(spec.parent / "ready.png", (20, 40, 60))
+    with pytest.raises(ValueError, match="design_reference_invalid_fingerprint: checkout"):
+        detect_mode("checkout", specs_root, spec_path=spec)
+
+
+def test_unverifiable_fingerprint_marks_reference_unreadable(
+    specs_root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    export = specs_root / "features/001-checkout/ready.png"
+    _write_png(export, (20, 40, 60))
+    digest = hashlib.sha256(export.read_bytes()).hexdigest()
+    spec = _reference_spec(
+        specs_root,
+        [
+            "| checkout | ready | web | default | [Export](ready.png)"
+            f" | sha256:{digest} | Decision |"
+        ],
+    )
+    monkeypatch.setattr(registry_links, "MAX_HASH_FILE_BYTES", export.stat().st_size - 1)
+    with pytest.raises(ValueError, match="design_reference_unreadable: checkout"):
+        detect_mode("checkout", specs_root, spec_path=spec)
+
+
+@pytest.mark.parametrize("filename", ["missing.png", "blank.png", "prototype.html", "legacy.pen"])
+def test_declared_unreadable_reference_cannot_fall_back_to_registry(
+    specs_root: Path, filename: str
+) -> None:
+    spec = _reference_spec(
+        specs_root,
+        [
+            f"| checkout | ready | web | default | [Export]({filename})"
+            " | R2 | [Decision](decision.md) |"
+        ],
+    )
+    registry = specs_root / "design/screens/checkout.png"
+    registry.parent.mkdir(parents=True)
+    registry.write_bytes(b"other image")
+    (spec.parent / "blank.png").touch()
+    (spec.parent / "prototype.html").write_text("<html></html>")
+    (spec.parent / "legacy.pen").write_bytes(b"legacy")
+    with pytest.raises(ValueError, match="design_reference_unreadable"):
+        detect_mode("checkout", specs_root, spec_path=spec)
+    flow = specs_root / "flows/checkout.md"
+    flow.parent.mkdir()
+    flow.write_text("# Explicit flow\n")
+    assert detect_mode("checkout", specs_root, spec_path=spec) is GenerationMode.REUSE
+
+
+def test_competing_registry_candidates_require_an_interview(specs_root: Path) -> None:
+    png = specs_root / "design/screens/checkout.png"
+    png.parent.mkdir(parents=True)
+    png.write_bytes(b"PNG")
+    png.with_suffix(".webp").write_bytes(b"WEBP")
+    assert detect_mode("checkout", specs_root) is GenerationMode.NATIVE_INTERVIEW
+
+
+def test_screen_with_no_design_requirement_ignores_registry_proposals(specs_root: Path) -> None:
+    spec = _reference_spec(specs_root, ["| checkout | ready | web | default | N/A | N/A | N/A |"])
+    png = specs_root / "design/screens/checkout.png"
+    png.parent.mkdir(parents=True)
+    png.write_bytes(b"PNG")
+    assert detect_mode("checkout", specs_root, spec_path=spec) is GenerationMode.NATIVE_INTERVIEW
+
+
+def test_same_screen_slug_in_two_features_resolves_from_each_spec(specs_root: Path) -> None:
+    rows = ["| checkout | ready | web | default | [Export](ready.png) | R2 | [R2](decision.md) |"]
+    first = _reference_spec(specs_root, rows)
+    second = _reference_spec(specs_root, rows, feature="002-checkout")
+    (first.parent / "ready.png").write_bytes(b"first feature export")
+    assert detect_mode("checkout", specs_root, spec_path=first) is GenerationMode.MOCKUP_DERIVED
+    with pytest.raises(ValueError, match="design_reference_unreadable"):
+        detect_mode("checkout", specs_root, spec_path=second)
 
 
 def test_detect_mode_native_when_nothing_exists(specs_root: Path) -> None:

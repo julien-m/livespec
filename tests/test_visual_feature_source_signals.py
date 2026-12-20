@@ -21,7 +21,6 @@ def _write_spec(root: Path, content: str, *, nonvisual: bool = False) -> None:
     "content",
     [
         "## Screens\n\n| Screen | Route |\n|---|---|\n| Checkout | /checkout |\n",
-        "## Penflow Contract\n\n- semantic_id: checkout.submit\n",
         "## Screens\n\nThe checkout page displays validation errors.\n",
         "## Screens\n\n### Checkout\n\n- Confirm purchase\n",
     ],
@@ -54,6 +53,37 @@ def test_templates_and_nonapplicable_sections_are_not_ui(tmp_path: Path, content
     result = detect_visual_feature(project_root=tmp_path, feature_slug="001-feature")
     assert result.classification == "NON_VISUAL"
     assert result.signals.s7_spec_ui_sections is False
+
+
+def test_current_classification_uses_feature_ui_without_probing_penflow(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from validator import visual_gate
+
+    def unexpected_penflow_read(*_args: object) -> bool:
+        pytest.fail("current UI classification inspected the historical Penflow workspace")
+
+    monkeypatch.setattr(visual_gate, "_has_feature_scoped_penflow", unexpected_penflow_read)
+    _write_spec(tmp_path, "## Penflow Contract\n\n- semantic_id: historical.checkout\n")
+    (tmp_path / "penflow/features/001-feature").mkdir(parents=True)
+    nearby = tmp_path / ".specs/features/001-feature-web"
+    nearby.mkdir()
+    (nearby / "spec.md").write_text("# Web\n\n## Screens\n\n- Checkout\n")
+    (tmp_path / ".specs/surfaces.yaml").write_text("surfaces:\n  - feature: 001-feature-web\n")
+    cli = detect_visual_feature(project_root=tmp_path, feature_slug="001-feature")
+    web = detect_visual_feature(project_root=tmp_path, feature_slug="001-feature-web")
+    assert cli.classification == "NON_VISUAL"
+    assert not cli.signals.s3_penflow_workspace
+    assert web.classification == "VISUAL"
+
+
+def test_historical_spec_contract_remains_a_visual_signal(tmp_path: Path) -> None:
+    _write_spec(tmp_path, "## Penflow Contract\n\n- semantic_id: checkout.submit\n")
+    result = detect_visual_feature(
+        project_root=tmp_path, feature_slug="001-feature", historical=True
+    )
+    assert result.classification == "VISUAL"
+    assert result.signals.s7_spec_ui_sections
 
 
 def test_explicit_false_preserves_active_ui_signal_for_closure(tmp_path: Path) -> None:

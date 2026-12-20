@@ -200,9 +200,13 @@ def _finish_capture(
         try:
             if capture.runner_provenance != current_vitest_provenance(capture.runner_provenance):
                 capture.gaps.append("Vitest runtime or dependencies changed during invocation")
+        except BudgetExpired:
+            raise
         except (OSError, ValueError) as exc:
             capture.gaps.append(f"Vitest provenance unavailable after invocation: {exc}")
     if scope is not None:
+        if scope.timed_out and capture.exit_code != 124:
+            raise BudgetExpired("Command budget expired before evidence publication")
         capture.budget = scope.evidence()
         if scope.timed_out or capture.exit_code == 124:
             capture.gaps.append("Execution timed out; cannot certify acceptance")
@@ -255,7 +259,13 @@ def _manifests(
         raw = source_manifest(root)
         if acceptance_mapping:
             raw.update(_acceptance_inputs(root, acceptance_mapping))
-        return raw, source_manifest(root, feature)
+        scoped = source_manifest(root, feature)
+        deadline = current_deadline()
+        if deadline is not None and deadline.timed_out:
+            raise BudgetExpired("Command budget expired during source snapshot")
+        return raw, scoped
+    except BudgetExpired:
+        raise
     except (OSError, ValueError) as exc:
         # Unsupported scope does not prevent the user's command from running;
         # the explicit gap prevents this capture from certifying it.
@@ -294,12 +304,16 @@ def _publish(directory: Path, capture: ExecutionCapture, stdout: str, stderr: st
             capture.report_sha256 = digest(report)
             published = os.stat("report", dir_fd=directory_fd, follow_symlinks=False)
             capture.report_identity = (published.st_dev, published.st_ino)
+        except BudgetExpired:
+            raise
         except (OSError, ValueError) as exc:
             capture.gaps.append(f"Missing or unstable fresh report: {exc}")
         try:
             assertions = read_from_directory(directory_fd, "runner-assertions")
             _write_new(directory_fd, "assertions", assertions)
             capture.assertion_trace_sha256 = digest(assertions)
+        except BudgetExpired:
+            raise
         except (OSError, ValueError) as exc:
             capture.gaps.append(f"Missing actual assertion execution trace: {exc}")
         if capture.runner_provenance.get("runner") == "vitest":
@@ -307,6 +321,8 @@ def _publish(directory: Path, capture: ExecutionCapture, stdout: str, stderr: st
                 inventory = read_from_directory(directory_fd, "runner-inventory")
                 _write_new(directory_fd, "inventory", inventory)
                 capture.vitest_inventory_sha256 = digest(inventory)
+            except BudgetExpired:
+                raise
             except (OSError, ValueError) as exc:
                 capture.gaps.append(f"Missing Vitest test inventory: {exc}")
         capture.gaps.extend(_runner_gaps(directory_fd))
@@ -340,6 +356,8 @@ def _runner_gaps(directory_fd: int) -> list[str]:
         reported = json.loads(read_from_directory(directory_fd, "runner-gaps"))
     except FileNotFoundError:
         return []
+    except BudgetExpired:
+        raise
     except (OSError, ValueError) as exc:
         return [f"Unreadable runner gaps: {exc}"]
     if not isinstance(reported, list):

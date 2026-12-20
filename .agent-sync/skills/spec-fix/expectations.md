@@ -8,6 +8,8 @@ last_reviewed: 2026-10-12
 
 # Expectations — /spec-fix
 
+Use these expectations when verifying the archived certification workflow. Read [the current delivery policy](../../../system/review-led-delivery.md) for ordinary command behavior.
+
 ## 1. Purpose
 
 Fix implementation gaps from /spec-check — functional and visual corrections.

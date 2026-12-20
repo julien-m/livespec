@@ -10,6 +10,7 @@ import subprocess
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+from .execution_deadline import BudgetExpired
 from .normative_identity import normative_hash
 
 # Generated caches and runner-owned results are not application inputs. Every
@@ -144,6 +145,8 @@ def _git_ignored(root: Path) -> frozenset[str]:
             timeout=60,
             check=False,
         )
+    except BudgetExpired:
+        raise
     except (OSError, subprocess.TimeoutExpired):
         return frozenset()
     if completed.returncode != 0:
@@ -228,6 +231,8 @@ def _symlink_identity(path: Path, root: Path, result: dict[str, str]) -> Path | 
     text = digest(os.readlink(path).encode())
     try:
         target = path.resolve(strict=True)
+    except BudgetExpired:
+        raise
     except (OSError, RuntimeError):
         result[relative + "@symlink"] = text
         return None

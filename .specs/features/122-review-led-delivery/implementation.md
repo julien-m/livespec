@@ -1,5 +1,7 @@
 # Implementation: Review Led Delivery
 
+For the current policy, read [Design-source-independent UI fidelity](../124-design-source-fidelity/spec.md) for approved reference handling. The former requirement to translate sources to a common editor and its verification history are recorded below.
+
 ## Requirement Mapping
 
 | Requirement | File(s) | @spec Anchor | Status | Last Verified |

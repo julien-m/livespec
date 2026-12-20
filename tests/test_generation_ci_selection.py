@@ -34,7 +34,8 @@ WORKFLOW = REPO / ".github/workflows/ci.yml"
 PENFLOW_PATH = ".ci-deps/penflow"
 # Commit-map equivalent of retired private revision dcbfea6 after the public republication.
 PENFLOW_COMMIT = "dd356b95f8543d025b85632ce3998eed88fef07c"
-PENFLOW_JOBS = ("unit-tests", "integration-3a")
+PENFLOW_JOBS = ("penflow-compatibility",)
+CORE_JOBS = ("unit-tests", "integration-3a")
 # First ai-ressources revision whose documents match the shipped AST catalog source hashes.
 CORPUS_COMMIT = "d618c176e94ee75cf3c006adade6e52d54441aee"
 CATALOG_DIR = REPO / "validator/conventions_ast/rule_catalog"
@@ -204,14 +205,36 @@ def test_real_penflow_cli_is_installed_before_every_pytest_consumer(job_name: st
     assert steps[install]["run"] == f"uv pip install --no-cache --system ./{PENFLOW_PATH}"
     assert names.index("Checkout pinned Penflow CLI") < install < cleanup
     assert steps[cleanup]["if"] == "always()"
-    consumers = [i for i, step in enumerate(steps) if step.get("run", "").startswith("pytest ")]
+    consumers = [
+        i
+        for i, step in enumerate(steps)
+        if any(line.lstrip().startswith("pytest ") for line in step.get("run", "").splitlines())
+    ]
     assert consumers
     assert cleanup < min(consumers)
 
 
-@pytest.mark.parametrize("job_name", PENFLOW_JOBS)
+@pytest.mark.parametrize("job_name", CORE_JOBS)
 def test_required_jobs_run_on_a_runner_image_supported_by_playwright(job_name: str) -> None:
     assert _job(job_name)["runs-on"] == RUNNER_IMAGE
+
+
+@pytest.mark.parametrize("job_name", CORE_JOBS)
+def test_core_pytest_jobs_do_not_install_or_require_penflow(job_name: str) -> None:
+    steps = _job(job_name)["steps"]
+    assert all("penflow" not in str(step.get("with", {})).lower() for step in steps)
+    run_steps = [step["run"] for step in steps if "run" in step]
+    assert not any("pip install" in run and "penflow" in run for run in run_steps)
+    assert any("not requires_penflow_cli" in run for run in run_steps if run.startswith("pytest "))
+
+
+def test_compatibility_selects_cases_by_test_requirement() -> None:
+    steps = _job("penflow-compatibility")["steps"]
+    assert any(
+        line.lstrip().startswith("pytest ") and "-m requires_penflow_cli" in line
+        for step in steps
+        for line in step.get("run", "").splitlines()
+    )
 
 
 def _catalog_pins() -> set[tuple[str, str]]:

@@ -38,7 +38,7 @@ Only perform this scope when requested; format migration or matching versions do
 - Read [visual migration scaffolding](../../../scripts/migrate-visual-tests.js) before `node <source>/scripts/migrate-visual-tests.js --generate`. Preserve its real `VISUAL_SCAFFOLD_RESULT` and counts. Missing Node/script or a failed helper is an unavailable/failed visual observation, not proof that scaffolding occurred.
 - Reconciliation concerns newly generated scaffolds: inspect visual/nonvisual scope, duplicate coverage, syntax, empty stubs, route existence and heading coherence. Preserve real assertions and user code; do not delete existing tests, backups or logs to make migration appear clean. Do not stage/commit changes without existing Git authorization.
 - For requested E2E generation, read [the generator](../../../scripts/generate-e2e-tests.js), actual feature Gherkin, routes, components, selectors and existing fixtures. Generate only supported scenarios with real assertions; a missing route/selector remains unverified, never an invented working test.
-- Check generated files with available syntax/typing/runtime tools; retain outcomes and missing observations. No visual, Penflow or semantic certificate gates migration completion.
+- Check generated files with available syntax/typing/runtime tools; retain outcomes and missing observations. Keep approved references, acceptance decisions and historical records with their existing identities. Explicit historical verification uses the selected diagnostic.
 
 ## Rollback
 

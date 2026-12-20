@@ -6,6 +6,8 @@ last_reviewed: 2026-10-16
 
 # Expectations — /spec-implement
 
+Use these expectations when verifying the archived certification workflow. Read [the current delivery policy](../../../system/review-led-delivery.md) for ordinary command behavior.
+
 ## 1. Purpose
 
 Auto-implement a feature from its plan, write tests, run the visual gate for UI features, and map FR/AC to @spec anchors. Generic plan-step execution requires an explicit passed observation; feature AC acceptance keeps its complete mapped proof.

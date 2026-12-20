@@ -6,6 +6,8 @@ last_reviewed: 2026-10-17
 
 # Expectations — /spec-specify
 
+Use these expectations when verifying the archived certification workflow. Read [the current delivery policy](../../../system/review-led-delivery.md) for ordinary command behavior.
+
 ## 1. Purpose
 
 Create a new feature spec with user stories, Mermaid flowcharts, AC, and FR.

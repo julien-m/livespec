@@ -267,23 +267,20 @@ flowchart TD
 
 <!-- @spec FR-001: Screens carry template — .specs/features/075-design-direction-carry/spec.md#fr-001 -->
 > **Include this section only when the feature involves user-facing interfaces.** Omit entirely for API-only or backend features.
-> Screens are generated during `/spec-specify` using the configured design tool (see `~/.claude/livespec/design.md`).
-> The optional `**Design direction:**` line carries the one-line creative direction from brainstorm/Penflow. **Read** `$AIRESOURCES/design/references/design-read-protocol.md` for the format reference. It is informative only — never a validation criterion. Omit the line entirely when no direction exists.
+<!-- @spec FR-005: Record per-state references — .specs/features/124-design-source-fidelity/spec.md#fr-005 -->
+> Record the affected states and link approved design references where applicable. Keep user story and journey links, and cite the FRs and ACs that define each state's behavior. For features without a design requirement, record the affected UI states and mark design fidelity as not applicable.
+> The optional `**Design direction:**` line captures creative context and is never a validation criterion. Omit the line entirely when no direction exists. Read [the approved reference workflow](../review-led-delivery.md#approved-mockup-fidelity) for approval and review requirements.
+> **Read** `$AIRESOURCES/design/references/design-read-protocol.md` for first-pass interpretation of applicable design briefs.
 
-**Design direction:** [one-line creative direction — omit this line if no direction exists]
+**Design direction:** [one-line creative direction — omit if absent]
 
-| Screen | Status | Reference |
-|--------|--------|-----------|
-| [screen-name] | New / Modified | [screen-name.png](../../design/screens/screen-name.png) |
+| Screen | State | Variant | Profile | Reference | Revision | Approval | Expected behavior |
+|---|---|---|---|---|---|---|---|
+| [screen slug] | [state slug] | [variant, if applicable] | [exact profile ID] | [approved export](../../design/screens/screen.png) | [fixed revision or fingerprint] | [approval covering this revision and state] | [FR, AC, journey step] |
 
-**Example (Notifications):**
+Use a spec-relative Markdown link to a readable local image for native reference lookup. A row declares a reference with `Screen`, `State`, `Profile`, `Reference` and `Approval`. If `Variant` is present, match it where applicable. An approval entry must identify a real accepted decision or record. Other approved sources and linked inventories are read during planning and review. A mutable URL alone cannot establish the approved revision. Keep design exports and product captures in their respective locations.
 
-**Design direction:** Calm, editorial SaaS for technical buyers — Linear-style minimalism, low motion.
-
-| Screen | Status | Reference |
-|--------|--------|-----------|
-| notification-panel | New | [notification-panel.png](../../design/screens/notification-panel.png) |
-| dashboard | Modified | [dashboard.png](../../design/screens/dashboard.png) |
+For a portable image, `Revision` can contain its SHA-256 fingerprint as 64 hexadecimal characters, optionally prefixed with `sha256:`. Native lookup verifies the file against that fingerprint before using it. For an editor revision identifier, verify the approved version in the linked source.
 
 ---
 

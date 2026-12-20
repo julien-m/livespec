@@ -6,6 +6,8 @@ last_reviewed: 2026-10-10
 
 # Expectations — /spec-refine
 
+Use these expectations when verifying the archived certification workflow. Read [the current delivery policy](../../../system/review-led-delivery.md) for ordinary command behavior.
+
 ## 1. Purpose
 
 Refine existing spec artifacts through guided conversation.

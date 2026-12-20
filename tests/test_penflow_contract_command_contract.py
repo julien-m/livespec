@@ -56,23 +56,23 @@ def test_system_penflow_contract_doc_exists() -> None:
     assert "status: PASS" in body
 
 
-def test_spec_init_supports_brainstorm_and_from_scratch_penflow() -> None:
+def test_spec_init_keeps_penflow_bootstrap_explicit_and_historical() -> None:
     body = _bootstrap_text("spec-init", "installation details")
-
-    assert "Penflow workspace import" in body
-    assert "Brainstorm `handoff/penflow/` or legacy `penflow/` directory" in body
+    archive = _read(".agent-sync/skills/spec-init/certification.md")
     bootstrap_command = (
         "livespec penflow-contract bootstrap --project . --source "
         "<brainstorm-project>/handoff/penflow"
     )
-    assert bootstrap_command in body
-    assert "<brainstorm-project>/penflow" in body
-    assert ".brainstorm/penflow/" not in body
-    assert "continue from scratch" in body
-    assert "state: absent" in body
-    assert "No additional literal confirmation is required" in body
-    assert "not a required certificate" in body
-    assert "preserve its refusal" in body
+    assert "explicitly requested historical diagnostic" in body
+    before_import, import_section = body.split("### Optional historical workspace import")
+    assert bootstrap_command not in before_import
+    assert import_section.index("When the user explicitly selects a Penflow import") < (
+        import_section.index(bootstrap_command)
+    )
+    assert bootstrap_command in archive
+    assert "<brainstorm-project>/penflow" in archive
+    assert "state: absent" in archive
+    assert "preserve the existing workspace" in archive
 
 
 def test_spec_init_documents_handoff_livespec_brainstorm_inputs() -> None:

@@ -76,3 +76,19 @@ def test_screens_parser_ignores_design_direction_line(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     assert _discover_screens_in_feature(feature_dir) == ["dashboard", "settings"]
+
+
+def test_reference_states_share_the_declared_screen_identity(tmp_path: Path) -> None:
+    from validator.cli_commands.ui_runner_cmd import _discover_screens_in_feature
+
+    (tmp_path / "spec.md").write_text(
+        "## Screens\n\n"
+        "| State | Screen | Profile | Reference | Approval |\n"
+        "|---|---|---|---|---|\n"
+        "| ready | login | mobile | [ready.png](ready.png) | [R1](decision.md) |\n"
+        "| error | login | mobile | [retry.jpg](retry.jpg) | [R1](decision.md) |\n"
+        "| default | signup | mobile | [signup.png](signup.png) | [R1](decision.md) |\n"
+        "| default | shipping | mobile | [shipping.png](shipping.png) | [R1](decision.md) |\n",
+        encoding="utf-8",
+    )
+    assert _discover_screens_in_feature(tmp_path) == ["login", "signup", "shipping"]

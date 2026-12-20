@@ -10,6 +10,8 @@ from pathlib import Path
 import frontmatter
 import yaml
 
+from validator.registry_links import DESIGN_IMAGE_SUFFIXES
+
 
 @dataclass
 class RoadmapItem:
@@ -111,7 +113,6 @@ _PATH_SUFFIXES = {
     ".md",
     ".pdf",
     ".pen",
-    ".png",
     ".py",
     ".rs",
     ".sh",
@@ -122,7 +123,7 @@ _PATH_SUFFIXES = {
     ".txt",
     ".yaml",
     ".yml",
-}
+} | DESIGN_IMAGE_SUFFIXES
 
 
 def _parse_roadmap(specs_root: Path) -> list[RoadmapItem]:

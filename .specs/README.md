@@ -2,7 +2,7 @@
 
 > Specification registry for LiveSpec. All artifacts produced by LiveSpec are indexed here.
 >
-> Last updated: 2026-11-16
+> Last updated: 2026-12-20
 
 
 ---
@@ -138,6 +138,7 @@
 | 097 | Root Feature Delivery Review | Implemented | 2026-10-17 | 2026-10-17 | [spec](features/097-root-feature-delivery-review/spec.md) |
 | 122 | Review Led Delivery | Implemented | 2026-11-13 | 2026-11-13 | [spec](features/122-review-led-delivery/spec.md) |
 | 123 | Existing Test Journeys | Implemented | 2026-11-16 | 2026-11-16 | [spec](features/123-existing-test-journeys/spec.md), [plan](features/123-existing-test-journeys/plan.md), [implementation](features/123-existing-test-journeys/implementation.md) |
+| 124 | Design-source-independent UI fidelity | Implemented | 2026-12-20 | 2026-12-20 | Read [spec](features/124-design-source-fidelity/spec.md), [plan](features/124-design-source-fidelity/plan.md) and [implementation](features/124-design-source-fidelity/implementation.md) |
 <!-- readme:features:end -->
 
 ---
@@ -164,6 +165,7 @@
 Review Led Delivery122 is implemented; read [its checkpoints](features/122-review-led-delivery/progress.md).
 | Date | Type | Description |
 |---|---|---|
+| 2026-12-20 | Feature | [Feature 124] Apply approved reference and matched capture policy independently of the design source |
 | 2026-10-17 | Feature | [Feature 097] Test: 6/6 AC certified, 18 current checks PASS; independent verification reused current capture |
 | 2026-10-17 | Feature | 097: preserve exact Git index bytes while reviewing complete root bootstrap scope; current six-AC certification and independent full reviews pass. |
 | 2026-10-17 | Feature | [Feature 097] Test BLOCKED: 15 passed, 1 failed; Git index integrity assertion |

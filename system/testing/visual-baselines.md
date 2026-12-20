@@ -1,13 +1,12 @@
 # Visual Baselines Protocol
 
-> Universal workflow for screenshot-based visual regression and design fidelity testing.
-> Applies to UI features only. Non-UI features skip visual baselines.
+> For current UI delivery, read [the approved reference procedure](../review-led-delivery.md#approved-mockup-fidelity). The following Playwright and pixelmatch setups are optional for projects that select them.
 
 ---
 
 ## Overview
 
-This protocol defines two orthogonal testing responsibilities:
+Report functional behavior from runtime interactions and outcomes, design fidelity from matched reference and product captures, and visual regression from prior product baselines. This guide describes two screenshot checks.
 
 | Testing Goal | Command | Tool | Threshold | Stores |
 |---|---|---|---|---|
@@ -75,11 +74,11 @@ Playwright native comparison is built-in and does NOT require additional tools.
 
 When `/spec-test` executes Phase 4.5.3:
 1. For each newly captured baseline
-2. If `.specs/design/screens/[name].png` exists (Pencil export), compare via pixelmatch
+2. If `.specs/design/screens/[name].png` exists (approved design export), compare via pixelmatch
 3. Diff threshold: **5-8%** (default, configurable per component)
 4. Output: ✅ Faithful (<5%) OR 🎨 Diverged (>8%) with percentage
 
-If design mockup is absent, fidelity check skips with warning (non-blocking).
+When a design is required, a missing approved export leaves the affected UI pending. For a feature with no design requirement or approved reference, design fidelity is not applicable.
 
 ---
 
@@ -171,12 +170,9 @@ If visual tests exceed timeout, hook skips with warning (non-blocking during dev
 
 ### Intentional Design Update
 
-1. Designer approves new mockup
-2. `.specs/design/screens/[name].png` is exported from Pencil and committed
-3. Developer implements new design
-4. `spec-test` Phase 4.5.3 runs `compareDesign()` and reports fidelity
-5. If fidelity < 5% → passes, baseline is the new reference
-6. If fidelity > 8% → fails, developer adjusts implementation
+1. Record the approved reference revision and affected profiles, keeping its export distinct from runtime baselines.
+2. Compare the running implementation with that reference and retain a matched pair for each affected state.
+3. Correct and recapture material differences or record the user's revision-specific exception. Update an affected regression baseline intentionally when the runtime change has been accepted.
 
 ### Archived Baselines
 

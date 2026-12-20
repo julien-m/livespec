@@ -48,8 +48,8 @@ from validator.visual_gate import (
 visual_gate_app = typer.Typer(
     name="visual-gate",
     help=(
-        "Aggregate Penflow + design-alignment + registry-link checks for a "
-        "feature. Used by /spec-check, /spec-fix, /spec-test, /spec-feature."
+        "Manage registry and image evidence. The validate subcommand runs "
+        "the historical visual diagnostic."
     ),
     no_args_is_help=True,
 )
@@ -149,7 +149,7 @@ def validate_command(
         ),
     ] = None,
 ) -> None:
-    """Run the gate and exit 0 (PASS), 6 (FAIL), or 7 (BLOCKED)."""
+    """Run historical Penflow, alignment and registry checks (exit 0, 6 or 7)."""
     if feature is None:
         typer.echo("Error: --feature is required.", err=True)
         raise typer.Exit(EXIT_VISUAL_GATE_BLOCKED)

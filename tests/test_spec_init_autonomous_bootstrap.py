@@ -62,9 +62,18 @@ def test_from_code_autonomous_bootstrap_script_completes_vite_react(
     log_path = tmp_path / "cc-hub.log"
     bin_dir = tmp_path / "bin"
     _fake_cc_hub(bin_dir, log_path)
+    penflow = bin_dir / "penflow"
+    penflow.write_text(
+        '#!/bin/sh\nprintf "called\\n" >> "$PENFLOW_TEST_LOG"\nexit 99\n',
+        encoding="utf-8",
+    )
+    penflow.chmod(0o755)
+    penflow_log = tmp_path / "penflow.log"
     env = os.environ.copy()
     env["PATH"] = f"{bin_dir}:{env['PATH']}"
     env["CC_HUB_LOG"] = str(log_path)
+    env["LIVESPEC_PENFLOW_BIN"] = str(penflow)
+    env["PENFLOW_TEST_LOG"] = str(penflow_log)
     # Hermetic corpus: never a caller's AIRESOURCES nor a sibling ../ai-ressources checkout.
     env["AIRESOURCES"] = str(conventions_corpus(tmp_path))
 
@@ -86,7 +95,9 @@ def test_from_code_autonomous_bootstrap_script_completes_vite_react(
     assert result.returncode == 0, result.stderr + result.stdout
     assert "Autonomous from-code: enabled" in result.stdout
     assert "LiveSpec initialized" in result.stdout
-    assert "Penflow Contract Verdict: ABSENT" in result.stdout
+    assert "No design reference directory detected." in result.stdout
+    assert "Penflow" not in result.stdout + result.stderr
+    assert not penflow_log.exists()
     assert (project / ".specs/spec-system.md").exists()
     assert (project / ".specs/project.md").exists()
     assert (project / ".specs/roadmap.md").exists()

@@ -8,9 +8,8 @@ The module exposes the deterministic rules used by ``visual_gate`` to decide
 whether the on-disk layout under ``.specs/design/`` and
 ``.specs/features/<slug>/`` honours the canonical structure:
 
-* ``.specs/design/screens/<slug>/<screen>.png`` is the **mockup registry**
-  (design artefacts produced by Pencil / Mockup Factory). Runtime captures
-  are forbidden here.
+* ``.specs/design/screens/<slug>/<screen>.png`` is the **design reference
+  registry**. Runtime captures are forbidden here.
 * ``.specs/design/baselines/<slug>/<target>/<screen>.png`` is the **approved
   runtime baseline registry**. Promoted captures live here.
 * Feature-local references at ``.specs/features/<slug>/baselines/<screen>.png``
@@ -29,11 +28,16 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 from collections.abc import Iterator
 from contextlib import suppress
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Literal, cast
+from typing import Any, Literal, TypedDict, cast
+from urllib.parse import unquote, urlsplit
+
+import frontmatter
+import mistune
 
 DESIGN_REGISTRY_DIR = Path(".specs") / "design"
 SCREENS_DIRNAME = "screens"
@@ -43,6 +47,176 @@ FEATURE_BASELINES_REL = Path("baselines")
 MANIFEST_FILENAME = "baseline.manifest.yml"
 MANIFEST_JSON_FILENAME = "manifest.json"
 MAX_HASH_FILE_BYTES = 100 * 1024 * 1024
+DESIGN_IMAGE_SUFFIXES = frozenset({".png", ".jpg", ".jpeg", ".gif", ".webp"})
+_NOT_APPLICABLE = frozenset({"none", "n/a", "not applicable", "sans objet"})
+_UNAPPROVED_VALUES = _NOT_APPLICABLE | {
+    "",
+    "-",
+    "—",
+    "pending",
+    "proposed",
+    "tbd",
+    "unapproved",
+    "not approved",
+}
+
+
+class _MarkdownNode(TypedDict, total=False):
+    type: str
+    raw: str
+    attrs: dict[str, object]
+    children: list[_MarkdownNode]
+
+
+def _node_text(node: _MarkdownNode) -> str:
+    return node.get("raw", "".join(_node_text(child) for child in node.get("children", [])))
+
+
+def _node_links(node: _MarkdownNode) -> Iterator[str]:
+    if node.get("type") == "link":
+        url = node.get("attrs", {}).get("url")
+        if isinstance(url, str):
+            yield url
+    for child in node.get("children", []):
+        yield from _node_links(child)
+
+
+@dataclass(frozen=True)
+class ScreenReference:
+    """A declaration from a feature's Screens table."""
+
+    screen: str
+    state: str
+    profile: str
+    variant: str
+    revision: str
+    approval: str
+    reference: str
+    links: tuple[str, ...]
+
+
+# @spec FR-005: Read scoped design references
+# — .specs/features/124-design-source-fidelity/spec.md#fr-005
+def screen_references(spec_path: Path) -> Iterator[ScreenReference]:
+    """Read machine-resolvable Screens tables, excluding literal examples."""
+    if not spec_path.is_file():
+        return
+    content = frontmatter.loads(spec_path.read_text(encoding="utf-8")).content
+    parse = mistune.create_markdown(renderer="ast", plugins=["table"])
+    nodes = cast(list[_MarkdownNode], parse(content))
+    in_screens = False
+    for node in nodes:
+        level = node.get("attrs", {}).get("level")
+        if node.get("type") == "heading" and level in (1, 2):
+            in_screens = level == 2 and _node_text(node).strip().casefold() == "screens"
+        if not in_screens or node.get("type") != "table":
+            continue
+        head, body = node.get("children", [])
+        columns = [_node_text(cell).strip().casefold() for cell in head.get("children", [])]
+        required = {"screen", "state", "profile", "reference", "approval"}
+        if not required.issubset(columns) or len(columns) != len(set(columns)):
+            continue
+        for row in body.get("children", []):
+            cells = dict(zip(columns, row.get("children", []), strict=True))
+            values = {column: _node_text(cell).strip() for column, cell in cells.items()}
+            if not values["screen"] or values["screen"].casefold() in _NOT_APPLICABLE:
+                continue
+            yield ScreenReference(
+                screen=values["screen"],
+                state=values["state"],
+                profile=values["profile"],
+                variant=values.get("variant", ""),
+                revision=values.get("revision", ""),
+                approval=values["approval"],
+                reference=values["reference"],
+                links=tuple(_node_links(cells["reference"])),
+            )
+
+
+def local_reference_path(project_root: Path, spec_path: Path, reference: str) -> Path | None:
+    """Resolve a relative Markdown link bounded to the project, without fetching it."""
+    parsed = urlsplit(reference)
+    relative = Path(unquote(parsed.path))
+    if parsed.scheme or parsed.netloc or parsed.query or not parsed.path or relative.is_absolute():
+        return None
+    path = (spec_path.parent / relative).resolve()
+    return path if path.is_relative_to(project_root.resolve()) else None
+
+
+def readable_design_images(paths: list[Path], *, historical: bool = False) -> set[Path]:
+    """Find distinct, nonempty raster files available for inspection."""
+    readable: set[Path] = set()
+    for path in paths:
+        if path.suffix.casefold() not in DESIGN_IMAGE_SUFFIXES and not (
+            historical and path.suffix.casefold() == ".pen"
+        ):
+            continue
+        try:
+            if path.is_file():
+                with path.open("rb") as stream:
+                    if stream.read(1):
+                        readable.add(path.resolve())
+        except OSError:
+            continue
+    return readable
+
+
+# @spec FR-001: Hold selection when the approved export changes
+# — .specs/features/124-design-source-fidelity/spec.md#fr-001
+def _verify_reference_fingerprint(path: Path, revision: str, screen: str) -> None:
+    """Verify the declared SHA-256 while preserving named editor revisions."""
+    normalized = revision.casefold()
+    fingerprint = normalized.removeprefix("sha256:")
+    # Older bare SHA-256 entries use the same check as the explicit prefix.
+    if re.fullmatch(r"[0-9a-f]{64}", fingerprint):
+        if sha256_of(path) != fingerprint:
+            raise ValueError(f"design_reference_stale: {screen}")
+    elif normalized.startswith("sha256:"):
+        raise ValueError(f"design_reference_invalid_fingerprint: {screen}")
+
+
+def select_screen_reference(
+    project_root: Path,
+    spec_path: Path,
+    screen: str,
+    *,
+    state: str | None,
+    profile: str | None,
+    variant: str | None,
+) -> tuple[bool, Path | None]:
+    """Select a declared local image, or report a declaration needing review.
+
+    The first result indicates whether a declaration governs the screen.
+    A matching declaration precludes guessing from the registry, including
+    when it explicitly marks design fidelity as not applicable.
+    A declared SHA-256 fingerprint must match the selected file's bytes.
+    """
+    rows = [row for row in screen_references(spec_path) if row.screen == screen]
+    if not rows:
+        return False, None
+    matches = {
+        row
+        for row in rows
+        if (state is None or row.state == state)
+        and (profile is None or row.profile == profile)
+        and (variant is None or row.variant == variant)
+    }
+    if len(matches) != 1:
+        raise ValueError(f"design_reference_scope_unresolved: {screen}")
+    row = matches.pop()
+    if not row.links and row.reference.casefold().rstrip(".") in _NOT_APPLICABLE:
+        return True, None
+    if row.approval.casefold() in _UNAPPROVED_VALUES or len(row.links) != 1:
+        raise ValueError(f"design_reference_approval_unresolved: {screen}")
+    try:
+        path = local_reference_path(project_root, spec_path, row.links[0])
+        if path is None or not readable_design_images([path]):
+            raise ValueError(f"design_reference_unreadable: {screen}")
+        _verify_reference_fingerprint(path, row.revision, screen)
+    except OSError as exc:
+        raise ValueError(f"design_reference_unreadable: {screen}") from exc
+    return True, path
+
 
 LinkMode = Literal["symlink", "manifest"]
 EntryKind = Literal["symlink", "ref"]

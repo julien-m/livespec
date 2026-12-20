@@ -173,3 +173,28 @@ def test_nonvisual_plan_review_does_not_require_conditional_penflow_artifact():
     for task in matching:
         assert "penflow_artifact_path_exists" not in task["required_evidence"]
         assert task["evidence_kind"] == "review"
+
+
+def test_historical_certification_requires_e2e_for_penflow_only_feature(tmp_path: Path) -> None:
+    from validator.evidence_policy import apply_evidence_policy
+    from validator.visual_gate import detect_visual_feature
+
+    slug = "001-case"
+    feature = tmp_path / ".specs/features" / slug
+    feature.mkdir(parents=True)
+    (feature / "spec.md").write_text("# Feature\n\n## Penflow Contract\n\nApproved contract.\n")
+    (feature / "plan.md").write_text("# Plan\n\n## Resolved Test Commands\n\n- Unit: pytest\n")
+    skill = Path(__file__).parents[1] / ".agent-sync/skills/spec-test/certification.md"
+    task = {
+        "id": "task.e2e",
+        "description": "Run E2E tests with resolved E2E command (e.g. npx playwright test)",
+        "required_evidence": [],
+    }
+
+    assert (
+        detect_visual_feature(project_root=tmp_path, feature_slug=slug).classification
+        == "NON_VISUAL"
+    )
+    apply_evidence_policy([task], skill, project_root=tmp_path, feature=slug)
+    assert task["evidence_kind"] == "execution"
+    assert task["required_evidence"] == ["execution_receipt_path"]

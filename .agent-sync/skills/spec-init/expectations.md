@@ -8,6 +8,8 @@ last_reviewed: 2026-11-13
 
 # Expectations — /spec-init
 
+Use these expectations when verifying the archived certification workflow. Read [the current delivery policy](../../../system/review-led-delivery.md) for ordinary command behavior.
+
 Read [the retained diagnostic](certification.md) for this historical contract. Normal setup follows [the current entry point](SKILL.md) and its shared review policy.
 
 ## 1. Purpose

@@ -89,6 +89,7 @@ def _retire(project: ReviewProject, slug: str, remaining: list[str]) -> dict[str
 
 # @spec AC-008: cumulative source selection and independently governed retirement
 # .specs/features/077-penflow-cumulative-verdict-consumer/spec.md#ac-008
+@pytest.mark.requires_penflow_cli
 @pytest.mark.parametrize("order", [(FEATURE, SECOND), (SECOND, FEATURE)])
 def test_approval_accumulates_sorted_sources_and_all_plans(
     project: ReviewProject, order: tuple[str, str]
@@ -113,6 +114,7 @@ def test_approval_accumulates_sorted_sources_and_all_plans(
         require_approved_requirements(project.root, slug)
 
 
+@pytest.mark.requires_penflow_cli
 def test_retirement_keeps_other_feature_and_reactivation_restores_union(
     project: ReviewProject,
 ) -> None:
@@ -139,6 +141,7 @@ def test_retirement_keeps_other_feature_and_reactivation_restores_union(
         require_approved_requirements(project.root, slug)
 
 
+@pytest.mark.requires_penflow_cli
 def test_all_retired_has_empty_projection_and_preserves_governed_membership(
     project: ReviewProject,
 ) -> None:
@@ -160,6 +163,7 @@ def test_all_retired_has_empty_projection_and_preserves_governed_membership(
             require_approved_requirements(project.root, slug)
 
 
+@pytest.mark.requires_penflow_cli
 def test_draft_backlog_is_not_part_of_cumulative_selection(project: ReviewProject) -> None:
     backlog = _feature_file(project, "999-backlog", "spec.md")
     backlog.parent.mkdir()
@@ -171,6 +175,7 @@ def test_draft_backlog_is_not_part_of_cumulative_selection(project: ReviewProjec
         require_approved_requirements(project.root, "999-backlog")
 
 
+@pytest.mark.requires_penflow_cli
 def test_other_feature_plan_mutation_blocks_current_feature(project: ReviewProject) -> None:
     _two_approved(project)
     project.plan.write_text(project.plan.read_text() + "\nUse a different persistence model.\n")
@@ -178,6 +183,7 @@ def test_other_feature_plan_mutation_blocks_current_feature(project: ReviewProje
         require_approved_requirements(project.root, SECOND)
 
 
+@pytest.mark.requires_penflow_cli
 def test_contract_cannot_select_only_new_feature(project: ReviewProject) -> None:
     _approve_protocol_fixture(project, FEATURE)
     old = project.baseline.read_bytes()
@@ -188,6 +194,7 @@ def test_contract_cannot_select_only_new_feature(project: ReviewProject) -> None
     assert project.baseline.read_bytes() == old
 
 
+@pytest.mark.requires_penflow_cli
 def test_lifecycle_change_keeps_prior_raw_source_when_adding_feature(
     project: ReviewProject,
 ) -> None:
@@ -204,6 +211,7 @@ def test_lifecycle_change_keeps_prior_raw_source_when_adding_feature(
         require_approved_requirements(project.root, slug)
 
 
+@pytest.mark.requires_penflow_cli
 @pytest.mark.parametrize("pending", [FEATURE, SECOND])
 def test_every_active_feature_requires_completed_plan_review(
     project: ReviewProject, pending: str
@@ -215,6 +223,7 @@ def test_every_active_feature_requires_completed_plan_review(
             require_approved_requirements(project.root, slug)
 
 
+@pytest.mark.requires_penflow_cli
 @pytest.mark.parametrize("missing", ["previous_baseline", "first_approval", "first_review_output"])
 def test_missing_prior_history_cannot_revalidate_or_start_new_adoption(
     project: ReviewProject, missing: str

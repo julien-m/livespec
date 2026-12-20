@@ -9,22 +9,20 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 import typer
 from yaml import YAMLError
 
-from validator.penflow_contract import (
-    PenflowContractStatus,
-    PenflowTarget,
-    bootstrap_penflow_workspace,
-    get_penflow_contract_status,
-)
+from validator.penflow_contract import PenflowTarget
 from validator.penflow_verification import VerificationProfile
+
+if TYPE_CHECKING:
+    from validator.penflow_contract import PenflowContractStatus
 
 penflow_contract_app = typer.Typer(
     name="penflow-contract",
-    help="Inspect and bootstrap the root penflow/ UI contract workspace.",
+    help="Explicit historical diagnostics and imports for the root Penflow workspace.",
     no_args_is_help=True,
 )
 
@@ -126,6 +124,8 @@ def status_command(
     Side effects:
         Writes status to stdout; success exits 0, noncertifying closure exits 1.
     """
+    from validator.penflow_contract import get_penflow_contract_status
+
     status = get_penflow_contract_status(
         project.resolve(),
         require_actual=require_actual,
@@ -207,6 +207,8 @@ def bootstrap_command(
     Side effects:
         May copy a Penflow workspace and writes the result to stdout.
     """
+    from validator.penflow_contract import bootstrap_penflow_workspace
+
     try:
         result = bootstrap_penflow_workspace(
             project.resolve(),

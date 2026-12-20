@@ -17,6 +17,7 @@ def _baseline_bytes(project: ReviewProject) -> bytes | None:
     return project.baseline.read_bytes() if project.baseline.exists() else None
 
 
+@pytest.mark.requires_penflow_cli
 @pytest.mark.parametrize("existing", [False, True])
 @pytest.mark.parametrize("after_rename", [False, True])
 def test_failed_phase_write_restores_previous_authority_and_allows_bound_retry(
@@ -53,6 +54,7 @@ def test_failed_phase_write_restores_previous_authority_and_allows_bound_retry(
     assert all(path.read_bytes() == raw for path, raw in archived_bytes.items())
 
 
+@pytest.mark.requires_penflow_cli
 @pytest.mark.parametrize("foreign", ["phase", "authority"])
 def test_failed_publication_does_not_overwrite_observed_foreign_bytes(
     project: ReviewProject, monkeypatch: pytest.MonkeyPatch, foreign: str
@@ -80,6 +82,7 @@ def test_failed_publication_does_not_overwrite_observed_foreign_bytes(
         assert project.baseline.is_file()
 
 
+@pytest.mark.requires_penflow_cli
 def test_failed_approval_restoration_is_explicit_and_not_reported_as_success(
     project: ReviewProject, monkeypatch: pytest.MonkeyPatch
 ) -> None:

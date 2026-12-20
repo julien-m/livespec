@@ -203,7 +203,7 @@ Replaces the interactive decision tree (Phase B). The stack is extracted from th
 | Testing | Dependencies (vitest, jest, pytest, go test) + test file patterns |
 | Package Manager | Lock file: bun.lockb → bun, pnpm-lock.yaml → pnpm, package-lock.json → npm, yarn.lock → yarn |
 | Linter/Formatter | Config files (.eslintrc*, biome.json, .prettierrc*) + dependencies |
-| Design | Config files (.pen, figma tokens, .excalidraw) — maps to design tool check |
+| Design | Existing design files and exports — list observed artifacts for review and check only the tools selected for this project |
 
 ### Conflict Handling
 

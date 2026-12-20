@@ -39,6 +39,7 @@ def _command(result: Path) -> list[str]:
     ]
 
 
+@pytest.mark.requires_penflow_cli
 def test_cli_snapshot_then_review_transition_publishes_bound_authority(
     project: ReviewProject, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -57,6 +58,7 @@ def test_cli_snapshot_then_review_transition_publishes_bound_authority(
     assert runner.invoke(app, _command(review)).exit_code == 0
 
 
+@pytest.mark.requires_penflow_cli
 def test_interrupted_phase_write_restores_missing_baseline_and_retries(
     project: ReviewProject, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -80,6 +82,7 @@ def test_interrupted_phase_write_restores_missing_baseline_and_retries(
     require_approved_requirements(project.root, FEATURE)
 
 
+@pytest.mark.requires_penflow_cli
 def test_project_lock_contention_writes_no_approval_then_retry_succeeds(
     project: ReviewProject, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -97,6 +100,7 @@ def test_project_lock_contention_writes_no_approval_then_retry_succeeds(
     assert CliRunner().invoke(app, _command(result)).exit_code == 0
 
 
+@pytest.mark.requires_penflow_cli
 def test_unapproved_visual_removal_blocks_but_bound_retirement_can_close(
     project: ReviewProject,
 ) -> None:
@@ -116,6 +120,7 @@ def test_unapproved_visual_removal_blocks_but_bound_retirement_can_close(
         require_approved_requirements(project.root, FEATURE)
 
 
+@pytest.mark.requires_penflow_cli
 def test_retirement_review_can_precede_cleanup_but_closure_cannot(project: ReviewProject) -> None:
     project.approve(project.result(project.snapshot()))
     project.complete_review()

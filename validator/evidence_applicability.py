@@ -36,10 +36,9 @@ def resolve_applicability(
     if predicate == "e2e-command":
         from .visual_gate import detect_visual_feature
 
-        if (
-            detect_visual_feature(project_root=root, feature_slug=feature).classification
-            != "NON_VISUAL"
-        ):
+        # This predicate belongs to the explicitly selected historical certification workflow.
+        visual = detect_visual_feature(project_root=root, feature_slug=feature, historical=True)
+        if visual.classification != "NON_VISUAL":
             return {
                 "predicate": predicate,
                 "applicable": True,

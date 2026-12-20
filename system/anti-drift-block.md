@@ -164,13 +164,15 @@ These rules apply unless a step declares an explicit override.
 
 ---
 
-## 5. Final consistency check (run before declaring DONE)
+## 5. Historical goal confirmation and archival
+
+Use this section only for explicitly selected historical goal diagnostics. Current delivery records actual check outcomes and applies the [completion procedure](review-led-delivery.md#completion).
 
 <!-- @spec FR-009: Short outcome-based goal protocol — .specs/features/081-lightweight-outcome-goals/spec.md#fr-009 -->
 
 ### Runtime goal contract
 
-A goal is required only for autonomous long runs: `/spec-ship`, `/spec-feature --auto`, `/spec-init --auto` (including `--from-code --auto`), `/spec-implement` without `--step`, and `/spec-*` children spawned with `--auto` by those runs. Other commands run directly; a goal stays optional. The contract field `goal_requirement` records which case applies.
+In this historical policy, the goal requirement applied to `/spec-ship`, `/spec-feature --auto`, `/spec-init --auto` (including `--from-code --auto`), `/spec-implement` without `--step`, and `/spec-*` children spawned with `--auto` by those runs. The contract field `goal_requirement` records whether the original run requires a goal.
 
 1. Render once: `livespec goal render <command-name> [--feature <slug>] --flags "<active-flags>" --save`, adding `--model=<actual-model>` when the goal has review tasks and the model is resolved. It prints `hash:<sha256> | contract-file:<path> | state-file:<path>`; rendering the same goal again keeps its progress.
 2. Read the contract file: `stop_condition` is the completion check; `tasks` are the few proofs that matter (hook context, QE analysis, typed execution/review receipts with acceptance mapping, visual and finalize receipts, one feature-scope conventions receipt, `outcome.verified`, `archive.run`); `checklist` is the skill inventory as guidance, not proven item by item.
@@ -192,7 +194,7 @@ A goal is required only for autonomous long runs: `/spec-ship`, `/spec-feature -
 
 <!-- @spec FR-009: Transcript capture protocol — .specs/features/059-pipeline-verify-phase/spec.md#fr-009 -->
 
-Append key CLI output (`livespec validate`, `pytest`, `livespec finalize verify`) to `$TMPDIR/livespec-goals/transcripts/<command>-<hash8>.out/.err`, capturing the wrapped command status (not `tee`'s):
+When an explicitly selected historical diagnostic needs transcripts, capture the output of commands within its approved scope in `$TMPDIR/livespec-goals/transcripts/<command>-<hash8>.out/.err`. Retain the wrapped command status:
 
 ```bash
 T="$TMPDIR/livespec-goals/transcripts"; mkdir -p "$T"
@@ -278,80 +280,9 @@ semantics (Chantier 3).*
 
 ## 7. Hook & Integration Resolution (runtime)
 
-You are currently executing a LiveSpec slash command. The user invoked you
-via a literal `/spec-<NAME>` instruction (e.g. `/spec-plan`, `/spec-feature`).
-Legacy `/spec.<NAME>` aliases are accepted during the naming migration.
-This `<NAME>` is the canonical command name and is directly observable in
-the user's invocation string.
+Read [runtime injection](integrations.md#runtime-injection) for the current hook procedure, including Codex and Claude invocations, the effective phase, read-only scope and deduplication. Use the selected runtime in the target project root. Apply the resolved text only within current authorization. Preserve L0–L3 precedence through the existing resolver.
 
-At the VERY start of execution:
-
-1. Read the slash-command invocation string from the current user turn.
-2. Strip the leading `/spec-` prefix (or legacy `/spec.` prefix) to obtain `<NAME>`.
-   - Valid example: `/spec-plan` → `<NAME>` = `plan`
-   - Valid example: `/spec-feature` → `<NAME>` = `feature`
-3. If you have a resolved feature slug (e.g., `042-notifications`), run:
-
-       livespec hooks resolve --event before --command <NAME> --feature <slug>
-
-   Otherwise (no feature context available), run:
-
-       livespec hooks resolve --event before --command <NAME>
-
-4. Treat stdout (if non-empty) as additional context to honor before
-   proceeding with the command body.
-
-At the VERY end of execution, run the same invocation with `--event after`,
-optionally including `--feature <slug>` if available.
-
-**Absence handling** (all conditions → silent no-op, never an error):
-
-- the invocation does not match `/spec-<NAME>` or legacy `/spec.<NAME>` → skip resolution
-- the CLI binary is not on PATH → skip resolution
-- `--feature` is omitted when feature context is unavailable (absence-tolerant)
-- stdout is empty → no injection
-- exit code is non-zero → skip resolution and continue
-
-### Chained / pipeline invocations
-
-When `/spec-feature` (or `/spec-ship`) spawns independent native sub-agents in sequence
-(Specify, Plan, Implement, Test, …):
-
-**Decision LOCKED — option β: per-sub-command resolution.** The hook
-resolver always receives the name of the sub-command that is currently
-executing — NOT the outer pipeline name. Implementation contract:
-
-1. When the user invokes `/spec-feature`, the OUTER command resolves
-   `before-feature` / `after-feature` at its outer boundary with
-   `<NAME> = feature`.
-2. Before spawning each independent native sub-agent (Specify, Plan, Implement, Test, …),
-   the supervisor in [`../.agent-sync/skills/spec-feature/SKILL.md`](../.agent-sync/skills/spec-feature/SKILL.md) prepends a synthetic
-   invocation header to the sub-agent prompt, of the EXACT form:
-
-       /spec-<subcmd>
-
-   where `<subcmd>` ∈ {`specify`, `plan`, `implement`, `test`, …}. This
-   single line is the FIRST line of the sub-agent's user turn, so the
-   sub-agent applies steps (1)–(4) of this directive against `<subcmd>`,
-   not `feature`. The same rule applies to [`../.agent-sync/skills/spec-ship/SKILL.md`](../.agent-sync/skills/spec-ship/SKILL.md) (batch
-   wrapper).
-3. Each sub-agent therefore runs (with `--feature <slug>` included when feature
-   context is available):
-
-       livespec hooks resolve --event before --command <subcmd> [--feature <slug>]
-       livespec hooks resolve --event after  --command <subcmd> [--feature <slug>]
-
-   at its own boundaries — completely independent of the outer call.
-4. Integrations target sub-phases by listing them explicitly in
-   `commands:`. Example: `commands: [specify, plan]` injects at
-   `before-specify` AND `before-plan` inside a `/spec-feature` pipeline,
-   but NOT at `before-feature`. To inject at the outer pipeline boundary
-   ONLY, list `[feature]`. To inject at BOTH outer and inner, list all
-   relevant names explicitly. **No automatic propagation from outer to
-   inner.** The `commands:` list is authoritative.
-
-See [`integrations.md`](integrations.md) for the full Level 0 semantics
-and [`hooks.md`](hooks.md) for the Level 1/2/3 algorithm.
+In an explicitly selected historical pipeline that dispatches a named phase through a synthetic invocation header, use `/spec-<subcommand>` for the child and keep its target project root. Resolve that phase’s own `before` and `after` chain. The outer command’s chain belongs to the outer invocation.
 
 ## Validation timeout recovery
 

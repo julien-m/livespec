@@ -335,7 +335,7 @@ Legacy aliases such as `/spec.check` are normalized to the matching `spec-check`
 > Machine-readable task inventory parsed by `livespec goal render`.
 > Format: `- [branch] task description`
 > Active branches per run:
-> `always` · `visual` (UI feature with ## Screens, no --no-visual) · `penflow` (visual + penflow/ dir exists) · `generate` (no --audit-only, no --no-generate) · `visual-generate` (visual + generate both active) · `execute` (no --audit-only)
+> `always` · `visual` (UI feature with ## Screens, no --no-visual) · `penflow` (explicit historical inventory only) · `generate` (no --audit-only, no --no-generate) · `visual-generate` (visual + generate both active) · `execute` (no --audit-only)
 
 ### Phase 1 — Resolve Command Name
 

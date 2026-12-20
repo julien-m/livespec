@@ -23,7 +23,7 @@ Use when the user wants to create, edit, bootstrap, inspect, impact-check, compi
 
 - `$spec-journey create`: collect a free-form journey intent, infer features/AC/FR via `livespec journey impact/list/inspect` evidence, show confidence, allow correction, then write `.specs/journeys/<journey-id>/journey.yaml`.
 - `$spec-journey edit <journey-id>`: require classification `regression`, `intentional_update`, `obsolete`, `selector_fix`, or `coverage_expansion`; write decision, changelog, validate, compile once, run once.
-- `$spec-journey bootstrap --from-existing`: scan implemented features, specs, Gherkin, implementation maps, tests, routes, mockups, Penflow, and logs; propose candidates only; accepted candidates compile once and run once.
+- `$spec-journey bootstrap --from-existing`: scan implemented features, specs, Gherkin, implementation maps, tests, routes, available design references, selected historical contracts and logs. Treat design images as authoring hints. Propose candidates, then compile and run accepted journeys.
 - `$spec-journey impact`: run `livespec journey impact --changed-file <path> --json` and require explicit classification for blocking impacts.
 - `$spec-journey run`: run `livespec journey run`; compiled-only native execution, no recompilation.
 - `$spec-journey list` / `$spec-journey inspect <journey-id>`: inspect global journey coverage and feature backlinks.

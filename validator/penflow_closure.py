@@ -7,9 +7,7 @@ from pathlib import Path
 from yaml import YAMLError
 
 from .parser import parse_file
-from .penflow_contract import get_penflow_contract_status
 from .penflow_review_approval import has_approved_feature_history, require_approved_requirements
-from .penflow_verification import VerificationProfile
 from .visual_gate import detect_visual_feature
 
 
@@ -41,7 +39,9 @@ def require_penflow_closure(
     if not spec.content.strip() and not spec.metadata:
         raise PenflowClosureError(f"visual_closure_spec_empty: {spec_path}")
     try:
-        visual = detect_visual_feature(project_root=project_root, feature_slug=feature_slug)
+        visual = detect_visual_feature(
+            project_root=project_root, feature_slug=feature_slug, historical=True
+        )
         signals = visual.signals
         if signals.s1_spec_explicit_false and (signals.strong_count or signals.weak_count):
             raise PenflowClosureError(
@@ -53,6 +53,9 @@ def require_penflow_closure(
             if has_approved_feature_history(project_root, feature_slug):
                 require_approved_requirements(project_root, feature_slug, disposition="retired")
             return
+        from .penflow_contract import get_penflow_contract_status
+        from .penflow_verification import VerificationProfile
+
         status = get_penflow_contract_status(
             project_root,
             feature_slug=feature_slug,

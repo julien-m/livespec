@@ -1,4 +1,4 @@
-"""Compare a Pencil-derived design contract with a runtime UI contract."""
+"""Compare a normalized design contract with a runtime UI contract."""
 
 # @spec FR-003: Design alignment module
 #   — .specs/features/047-design-alignment-gate/spec.md#fr-003
@@ -50,7 +50,7 @@ def compare_contract_files(
     try:
         design = _load_contract(design_path, screen=screen, kind="design")
         runtime = _load_contract(runtime_path, screen=screen, kind="runtime")
-    except ValueError as exc:
+    except (OSError, ValueError) as exc:
         result = AlignmentResult(
             screen=screen,
             verdict="BLOCKED",
@@ -99,7 +99,7 @@ def compare_contract_files(
 def _preflight_paths(*, design_path: Path, runtime_path: Path) -> list[AlignmentIssue]:
     issues: list[AlignmentIssue] = []
     for label, path in (("design", design_path), ("runtime", runtime_path)):
-        if not path.exists():
+        if not path.is_file():
             issues.append(
                 AlignmentIssue(
                     severity="BLOCKED",
@@ -113,7 +113,10 @@ def _preflight_paths(*, design_path: Path, runtime_path: Path) -> list[Alignment
 
 
 def _load_contract(path: Path, *, screen: str, kind: str) -> NormalizedContract:
-    raw = cast(dict[str, Any], json.loads(path.read_text(encoding="utf-8")))
+    value: object = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(value, dict):
+        raise ValueError(f"{kind} contract must contain a JSON object")
+    raw = cast(dict[str, Any], value)
     payload = _select_screen(raw, screen=screen)
     support = payload.get("support")
     nodes = payload.get("nodes")
@@ -382,4 +385,7 @@ def _sha256(path: Path) -> str:
 
 
 def _sha256_or_none(path: Path) -> str | None:
-    return _sha256(path) if path.exists() else None
+    try:
+        return _sha256(path) if path.is_file() else None
+    except OSError:
+        return None

@@ -15,7 +15,7 @@ from validator.design_alignment import compare_contract_files
 
 design_alignment_app = typer.Typer(
     name="design-alignment",
-    help="Compare ui.pen-derived design contracts with runtime UI contracts.",
+    help="Compare normalized design and runtime UI contracts.",
     no_args_is_help=True,
 )
 
@@ -31,7 +31,7 @@ def compare_command(
         Path,
         typer.Option(
             "--design",
-            help="Path to penflow/ui.pen or normalized design contract JSON.",
+            help="Path to a normalized design contract JSON file.",
         ),
     ],
     runtime: Annotated[

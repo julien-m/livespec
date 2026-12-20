@@ -51,6 +51,7 @@ def test_loader_rejects_nonfinite_values_before_use(number: str) -> None:
 
 # @spec AC-008: actual response bytes are packaged, never synthesized
 # .specs/features/077-penflow-cumulative-verdict-consumer/spec.md#ac-008
+@pytest.mark.requires_penflow_cli
 def test_real_cli_packages_raw_output_then_existing_transition_accepts_it(
     project: ReviewProject,
 ) -> None:
@@ -95,6 +96,7 @@ def test_real_cli_packages_raw_output_then_existing_transition_accepts_it(
     require_approved_requirements(project.root, FEATURE)
 
 
+@pytest.mark.requires_penflow_cli
 @pytest.mark.parametrize(
     "field", ["verdict", "findings", "producer_id", "input_sha256", "blocking_count"]
 )
@@ -111,6 +113,7 @@ def test_packaging_never_completes_missing_review_fields(
     assert not list((project.root / ".specs/penflow-approvals").glob("review-result-*.json"))
 
 
+@pytest.mark.requires_penflow_cli
 @pytest.mark.parametrize("change", ["input", "unknown_requirement", "false_count", "forged_output"])
 def test_packaging_rejects_contradictory_or_foreign_response(
     project: ReviewProject, change: str
@@ -133,6 +136,7 @@ def test_packaging_rejects_contradictory_or_foreign_response(
         package_review_result(project.root, Path(snapshot["snapshot"]["path"]), output)
 
 
+@pytest.mark.requires_penflow_cli
 def test_stale_sources_block_packaging_before_result_publication(project: ReviewProject) -> None:
     snapshot = project.snapshot()
     output = _output(project, snapshot)
@@ -142,6 +146,7 @@ def test_stale_sources_block_packaging_before_result_publication(project: Review
     assert not project.baseline.exists()
 
 
+@pytest.mark.requires_penflow_cli
 def test_blocking_review_is_preserved_but_cannot_approve(project: ReviewProject) -> None:
     snapshot = project.snapshot()
     output = _output(project, snapshot)
@@ -167,6 +172,7 @@ def test_blocking_review_is_preserved_but_cannot_approve(project: ReviewProject)
     assert not project.baseline.exists()
 
 
+@pytest.mark.requires_penflow_cli
 @pytest.mark.parametrize("severity", ["WARNING", "BLOCKING"])
 def test_retirement_findings_can_reference_authenticated_old_ids(
     project: ReviewProject, severity: str

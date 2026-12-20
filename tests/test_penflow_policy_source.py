@@ -53,6 +53,7 @@ def test_workflow_metadata_is_closed_and_unambiguous(metadata: str) -> None:
         )
 
 
+@pytest.mark.requires_penflow_cli
 def test_new_snapshot_requires_actual_policy_source(project: ReviewProject) -> None:
     root, feature = project.root, FEATURE
     (root / POLICY_SOURCE).unlink()
@@ -60,6 +61,7 @@ def test_new_snapshot_requires_actual_policy_source(project: ReviewProject) -> N
         create_review_snapshot(root, feature)
 
 
+@pytest.mark.requires_penflow_cli
 def test_policy_is_not_copied_from_candidate_c20(project: ReviewProject) -> None:
     root, feature = project.root, FEATURE
     path = root / "penflow/flow-ui-contract/contract.json"
@@ -70,6 +72,7 @@ def test_policy_is_not_copied_from_candidate_c20(project: ReviewProject) -> None
         create_review_snapshot(root, feature)
 
 
+@pytest.mark.requires_penflow_cli
 def test_archived_workflow_is_required_after_generation(project: ReviewProject) -> None:
     root, feature = project.root, FEATURE
     source = load_object((root / POLICY_SOURCE).read_bytes())
@@ -100,6 +103,7 @@ def _plan_policy(path: Path, *, required: bool) -> None:
     )
 
 
+@pytest.mark.requires_penflow_cli
 def test_active_plan_union_survives_second_feature_and_allows_governed_retirement(
     project: ReviewProject,
 ) -> None:
@@ -132,6 +136,7 @@ def test_active_plan_union_survives_second_feature_and_allows_governed_retiremen
     assert source["decisions"] == contract["verification_policy"]
 
 
+@pytest.mark.requires_penflow_cli
 def test_latest_plan_cannot_omit_earlier_active_plan_policy(project: ReviewProject) -> None:
     _plan_policy(project.plan, required=True)
     _canonical_contract_fixture(project, [FEATURE])
@@ -160,6 +165,7 @@ def test_plan_policy_frontmatter_matches_core_delimiter_semantics() -> None:
     assert workflow_decisions(raw, inherited=False) == declared
 
 
+@pytest.mark.requires_penflow_cli
 def test_validation_recomputes_plan_union_instead_of_trusting_generated_policy(
     project: ReviewProject,
 ) -> None:

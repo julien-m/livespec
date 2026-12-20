@@ -256,10 +256,17 @@ def test_node_loading_overrides_are_rejected(vitest_project: VitestProject) -> N
 
 def test_runtime_deadline_cannot_qualify_as_a_matcher_red(vitest_project: VitestProject) -> None:
     """Reject timeout evidence for both passing and red observation purposes."""
+    marker = vitest_project.root / ".specs/.execution/matcher-entered"
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    # Block the worker past the outer budget without letting Vitest's async test timer win.
     vitest_project.write(
-        "test('never settles', async () => { expect(1).toBe(1); await new Promise(() => {}); });"
+        "import {writeFileSync} from 'node:fs';\n"
+        "test('blocked after matcher', () => { expect(1).toBe(1);"
+        f"writeFileSync({json.dumps(str(marker))}, 'entered');"
+        "Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10000); });"
     )
-    receipt = vitest_project.capture(timeout=1.5)
+    receipt = vitest_project.capture(timeout=5)
+    assert marker.read_text() == "entered"
     capture = json.loads((receipt.parent / "capture.json").read_text())
     # @spec AC-004: The shared hard cap includes setup and runtime; timeout never qualifies.
     # — .specs/features/096-node-vitest-execution/spec.md#ac-004

@@ -35,7 +35,7 @@ def _review_for_update(
     if phase != "plan-review" or display_status != "Done":
         return None
     root = feature_dir.parents[2]
-    visual = detect_visual_feature(project_root=root, feature_slug=feature)
+    visual = detect_visual_feature(project_root=root, feature_slug=feature, historical=True)
     if (
         visual.classification != "NON_VISUAL"
         or review_result is not None
