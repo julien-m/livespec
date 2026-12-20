@@ -1,5 +1,9 @@
 # Changelog — Design-source-independent UI fidelity
 
+## 2026-12-20 — Fix: retain screen identities and historical E2E applicability
+
+- Screen discovery removes only file extensions from approved screen identifiers. The historical certification workflow retains its E2E requirement for features that declare a Penflow contract. Read [the implementation mapping](implementation.md).
+
 ## 2026-12-20 — Fix: isolate historical test collection
 
 - The historical compatibility job collects the marked unit test modules directly. This keeps its public Penflow checkout sufficient without the unrelated normative corpus used by the main unit test job.

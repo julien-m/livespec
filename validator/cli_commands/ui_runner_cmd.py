@@ -290,8 +290,10 @@ def _normalize_screen_id(raw: str) -> str:
     if link_match:
         raw = link_match.group(1)
     # Strip emphasis, code fences, file extensions
-    cleaned = raw.strip().strip("*").strip("`").rstrip(".png").rstrip(".jpg")
-    return cleaned.lower().replace(" ", "-")
+    cleaned = raw.strip().strip("*").strip("`").lower()
+    if cleaned.endswith((".png", ".jpg")):
+        cleaned = cleaned[:-4]
+    return cleaned.replace(" ", "-")
 
 
 def _discover_screens_all(project_dir: Path) -> list[tuple[str, str]]:

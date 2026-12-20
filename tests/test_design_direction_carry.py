@@ -85,8 +85,10 @@ def test_reference_states_share_the_declared_screen_identity(tmp_path: Path) -> 
         "## Screens\n\n"
         "| State | Screen | Profile | Reference | Approval |\n"
         "|---|---|---|---|---|\n"
-        "| ready | checkout | mobile | [ready.png](ready.png) | [R1](decision.md) |\n"
-        "| error | checkout | mobile | [retry.jpg](retry.jpg) | [R1](decision.md) |\n",
+        "| ready | login | mobile | [ready.png](ready.png) | [R1](decision.md) |\n"
+        "| error | login | mobile | [retry.jpg](retry.jpg) | [R1](decision.md) |\n"
+        "| default | signup | mobile | [signup.png](signup.png) | [R1](decision.md) |\n"
+        "| default | shipping | mobile | [shipping.png](shipping.png) | [R1](decision.md) |\n",
         encoding="utf-8",
     )
-    assert _discover_screens_in_feature(tmp_path) == ["checkout"]
+    assert _discover_screens_in_feature(tmp_path) == ["login", "signup", "shipping"]
