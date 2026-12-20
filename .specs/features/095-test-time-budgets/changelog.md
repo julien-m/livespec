@@ -1,5 +1,9 @@
 # Changelog - 095-test-time-budgets
 
+## 2026-12-20 — Fix: preserve command timeouts during evidence collection
+
+- Execution evidence propagates an expired command budget to the timeout handler. The regression test exercises a command that completes before the final source snapshot exceeds the deadline.
+
 ## 2026-10-16 — [Spec]: Specification created: managed command and supported individual test deadlines, prior scoped long-running exceptions, proportional plans and bounded recovery.
 
 - **Type:** Spec Update

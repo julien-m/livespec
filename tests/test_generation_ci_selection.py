@@ -205,7 +205,11 @@ def test_real_penflow_cli_is_installed_before_every_pytest_consumer(job_name: st
     assert steps[install]["run"] == f"uv pip install --no-cache --system ./{PENFLOW_PATH}"
     assert names.index("Checkout pinned Penflow CLI") < install < cleanup
     assert steps[cleanup]["if"] == "always()"
-    consumers = [i for i, step in enumerate(steps) if step.get("run", "").startswith("pytest ")]
+    consumers = [
+        i
+        for i, step in enumerate(steps)
+        if any(line.lstrip().startswith("pytest ") for line in step.get("run", "").splitlines())
+    ]
     assert consumers
     assert cleanup < min(consumers)
 
@@ -227,9 +231,9 @@ def test_core_pytest_jobs_do_not_install_or_require_penflow(job_name: str) -> No
 def test_compatibility_selects_cases_by_test_requirement() -> None:
     steps = _job("penflow-compatibility")["steps"]
     assert any(
-        "-m requires_penflow_cli" in step.get("run", "")
+        line.lstrip().startswith("pytest ") and "-m requires_penflow_cli" in line
         for step in steps
-        if step.get("run", "").startswith("pytest ")
+        for line in step.get("run", "").splitlines()
     )
 
 

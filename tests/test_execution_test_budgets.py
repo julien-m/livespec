@@ -25,7 +25,7 @@ from validator.cli_commands import bugfix_cmd, execution_io
 from validator.drivers.runner import run_capability
 from validator.drivers.schemas import DriverCapability, DriverManifest
 from validator.execution_capture import CaptureResult, capture_execution
-from validator.execution_deadline import command_scope
+from validator.execution_deadline import BudgetExpired, command_scope
 from validator.execution_evidence import verify_execution_receipt
 from validator.execution_test_budget import resolve_test_budget
 from validator.test_budgets import BudgetPolicy
@@ -198,6 +198,36 @@ def test_no_fresh_receipt_remains_timeout_for_driver_cli_and_observation(
     assert missing.exit_code == 124 and not missing.receipt_path
 
     _verify_missing_capture_consumers(tmp_path, monkeypatch, missing)
+
+
+def test_post_run_manifest_expiry_remains_a_timeout(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    feature = tmp_path / ".specs/features/001-case"
+    feature.mkdir(parents=True)
+    (feature / "spec.md").write_text("# Timeout scope\n")
+    source_link = tmp_path / "spec-link.md"
+    source_link.symlink_to(feature / "spec.md")
+    completed = tmp_path / "command-completed"
+    resolve = Path.resolve
+
+    def expire_after_run(path: Path, strict: bool = False) -> Path:
+        if path.name == source_link.name and completed.exists():
+            raise BudgetExpired("evidence deadline exceeded after command completed")
+        return resolve(path, strict=strict)
+
+    monkeypatch.setattr(Path, "resolve", expire_after_run)
+    result = capture_execution(
+        [sys.executable, "-c", "from pathlib import Path; Path('command-completed').touch()"],
+        project_root=tmp_path,
+        feature="001-case",
+        adapter="junit",
+        env=dict(os.environ),
+        timeout=5,
+    )
+    assert completed.is_file()
+    assert result.exit_code == 124
+    assert result.budget is not None and result.budget["timed_out"] is True
 
 
 def _verify_missing_capture_consumers(
