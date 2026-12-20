@@ -205,6 +205,8 @@ def _finish_capture(
         except (OSError, ValueError) as exc:
             capture.gaps.append(f"Vitest provenance unavailable after invocation: {exc}")
     if scope is not None:
+        if scope.timed_out and capture.exit_code != 124:
+            raise BudgetExpired("Command budget expired before evidence publication")
         capture.budget = scope.evidence()
         if scope.timed_out or capture.exit_code == 124:
             capture.gaps.append("Execution timed out; cannot certify acceptance")
