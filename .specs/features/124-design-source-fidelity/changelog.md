@@ -1,5 +1,9 @@
 # Changelog — Design-source-independent UI fidelity
 
+## 2026-12-20 — Fix: isolate historical test collection
+
+- The historical compatibility job collects the marked unit test modules directly. This keeps its public Penflow checkout sufficient without the unrelated normative corpus used by the main unit test job.
+
 ## 2026-12-20 — Feature: approved references and matched product captures
 
 - **Type:** Feature

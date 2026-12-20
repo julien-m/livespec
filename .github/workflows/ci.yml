@@ -249,4 +249,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
-      - run: pytest tests/ --ignore=tests/integration -m requires_penflow_cli -v --tb=short
+      - name: Run marked historical tests without collecting unrelated suites
+        shell: bash
+        run: |
+          test_files=()
+          while IFS= read -r path; do
+            test_files+=("$path")
+          done < <(git grep -l -w requires_penflow_cli -- 'tests/test_*.py')
+          if [ "${#test_files[@]}" -eq 0 ]; then
+            echo "No historical compatibility test modules found." >&2
+            exit 1
+          fi
+          pytest "${test_files[@]}" -m requires_penflow_cli -v --tb=short
