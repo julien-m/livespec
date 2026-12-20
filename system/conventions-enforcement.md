@@ -2,7 +2,7 @@
 
 # Conventions Enforcement
 
-> Reference for the blocking conventions pipeline introduced by features 061-065.
+> Historical reference for the blocking conventions pipeline introduced by features 061–065. For current delivery, read [the conventions review procedure](review-led-delivery.md#conventions-in-plan-and-final-reviews). Run any retained certification only within its explicit diagnostic scope.
 
 ## Architecture: Three Engines
 

@@ -3,9 +3,13 @@
 > Global changelog for LiveSpec. One entry per feature/bugfix/refactor.
 > Per-feature details live in `.specs/features/<feature-slug>/changelog.md`.
 >
-> Last updated: 2026-11-24
+> Last updated: 2026-12-20
 
 ---
+
+## 2026-12-20 — [Feature 124] Design-source-independent UI fidelity
+
+- Record approved revisions in the spec and compare them with matching running product captures in the existing review. Allow delivery without a required design and preserve explicit historical diagnostic workflows. Read [feature 124](features/124-design-source-fidelity/spec.md).
 
 ## 2026-11-24 — [Feature 122] Public format 23 with review-led delivery
 

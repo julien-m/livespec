@@ -9,6 +9,8 @@ updated: 2026-11-23
 
 # Feature Spec: Review Led Delivery
 
+For the current policy, read [Design-source-independent UI fidelity](../124-design-source-fidelity/spec.md) for approved reference handling. The former requirement to translate sources to a common editor and its verification history are recorded below.
+
 ## Header
 
 - **Feature:** Review Led Delivery

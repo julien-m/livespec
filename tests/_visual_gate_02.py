@@ -334,7 +334,9 @@ def test_detect_visual_conflict_weak_only_surfaces(tmp_path: Path) -> None:
         f"surfaces:\n  - id: {slug}-ui\n    runner: playwright\n",
         encoding="utf-8",
     )
-    classification = detect_visual_feature(project_root=tmp_path, feature_slug=slug)
+    classification = detect_visual_feature(
+        project_root=tmp_path, feature_slug=slug, historical=True
+    )
     assert classification.classification == "CONFLICT"
     assert classification.signals.s6_surfaces_yaml is True
 

@@ -12,12 +12,14 @@ from validator.penflow_cli import PENFLOW_CLI_ENV
 from validator.penflow_contract_validation import validate_review_contract
 
 
+@pytest.mark.requires_penflow_cli
 def test_real_c20_guard_is_readonly(project: ReviewProject) -> None:
     before = project.contract.read_bytes()
     validate_review_contract(project.root, project.contract)
     assert project.contract.read_bytes() == before
 
 
+@pytest.mark.requires_penflow_cli
 @pytest.mark.parametrize("mutation", ["missing", "duplicate", "invalid-schema"])
 def test_real_c20_guard_rejects_unreviewable_contract(
     project: ReviewProject, mutation: str

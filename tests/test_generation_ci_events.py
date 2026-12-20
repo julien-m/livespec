@@ -30,7 +30,12 @@ def test_registered_events_keep_deterministic_jobs_without_model_inputs() -> Non
     assert workflow["on"]["pull_request"]["branches"] == ["main"]
     assert workflow["on"]["release"]["types"] == ["published"]
     assert not workflow["on"]["workflow_dispatch"]
-    assert set(workflow["jobs"]) == {"unit-tests", "integration-3a", "vitest-observer"}
+    assert set(workflow["jobs"]) == {
+        "unit-tests",
+        "integration-3a",
+        "penflow-compatibility",
+        "vitest-observer",
+    }
 
 
 @pytest.mark.parametrize(
@@ -43,13 +48,17 @@ def test_registered_events_keep_deterministic_jobs_without_model_inputs() -> Non
                 "ruff format --check .",
                 "pyright validator",
                 "mypy .",
-                "pytest tests/ --ignore=tests/integration -v --tb=short",
+                "pytest tests/ --ignore=tests/integration "
+                '-m "not requires_penflow_cli" -v --tb=short',
                 "pytest tests/test_visual_gate.py tests/test_visual_gate_receipts.py "
                 "tests/test_visual_implementation_gate.py --cov=validator.visual_gate "
                 "--cov-branch --cov-report=term-missing --cov-fail-under=94",
             ],
         ),
-        ("integration-3a", ["pytest tests/integration/ -m level_3a -v --tb=short"]),
+        (
+            "integration-3a",
+            ['pytest tests/integration/ -m "level_3a and not requires_penflow_cli" -v --tb=short'],
+        ),
     ],
 )
 def test_deterministic_jobs_preserve_all_check_commands(

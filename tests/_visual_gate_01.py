@@ -102,7 +102,9 @@ def test_detect_visual_feature_conflict_when_spec_declares_but_no_artifacts(
 ) -> None:
     slug = "004-declared-but-empty"
     _write_spec(tmp_path, slug, marker="visual: true")
-    classification = detect_visual_feature(project_root=tmp_path, feature_slug=slug)
+    classification = detect_visual_feature(
+        project_root=tmp_path, feature_slug=slug, historical=True
+    )
     assert classification.classification == "CONFLICT"
     assert classification.conflict_reason == "spec_declares_visual_but_no_artifacts"
 
@@ -124,7 +126,9 @@ def test_detect_visual_feature_uses_feature_scoped_penflow_index(tmp_path: Path)
     penflow.mkdir()
     (penflow / "index.yaml").write_text(f"features:\n  - {slug}\n", encoding="utf-8")
 
-    classification = detect_visual_feature(project_root=tmp_path, feature_slug=slug)
+    classification = detect_visual_feature(
+        project_root=tmp_path, feature_slug=slug, historical=True
+    )
 
     assert classification.classification == "VISUAL"
     assert classification.signals.s3_penflow_workspace is True
@@ -135,7 +139,7 @@ def test_detect_visual_feature_surfaces_yaml_is_weak_signal(tmp_path: Path) -> N
     _write_spec(tmp_path, slug, marker=None)
     (tmp_path / ".specs").mkdir(parents=True, exist_ok=True)
     (tmp_path / ".specs" / "surfaces.yaml").write_text(
-        f"surfaces:\n  - id: {slug}-dashboard\n    runner: playwright\n",
+        f"surfaces:\n  - id: checkout\n    feature: {slug}\n    runner: playwright\n",
         encoding="utf-8",
     )
 

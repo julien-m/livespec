@@ -73,6 +73,7 @@ def _transport(
     return calls
 
 
+@pytest.mark.requires_penflow_cli
 @pytest.mark.parametrize("profile", list(VerificationProfile))
 def test_certification_delegates_exact_profile_project_and_independent_build(
     tmp_path: Path,
@@ -296,6 +297,7 @@ def test_input_mutation_during_revalidation_blocks(
     assert result.status == "BLOCKED" and result.reason == "verification_inputs_changed"
 
 
+@pytest.mark.requires_penflow_cli
 def test_explicit_cli_certificate_has_pass_and_certified_true(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

@@ -307,9 +307,15 @@ def main(argv: list[str] | None = None) -> int:
     elif options.verify_only:
         print(f"Current profile verified: {profile.product_name}; read-only")
     else:
+        design_dir = options.project / ".specs" / "design" / "screens"
+        design_summary = (
+            "Design reference directory exists. Confirm applicable references in the feature spec."
+            if design_dir.is_dir()
+            else "No design reference directory detected."
+        )
         print(
             f"Autonomous from-code: enabled\nLiveSpec initialized: {profile.product_name}\n"
-            "Penflow Contract Verdict: ABSENT\n"
+            f"{design_summary}\n"
             "Backend complete. Verify project integrations and runtime for final review."
         )
     return 0

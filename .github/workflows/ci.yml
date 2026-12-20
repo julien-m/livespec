@@ -32,26 +32,6 @@ jobs:
           uv export --frozen --no-hashes --no-emit-project --extra dev --extra integration -o "$RUNNER_TEMP/requirements.txt"
           uv pip install --system -r "$RUNNER_TEMP/requirements.txt"
           uv pip install --system --no-deps -e .
-      # Public Penflow (MIT): commit-map equivalent of retired private revision dcbfea6.
-      - name: Checkout pinned Penflow CLI
-        uses: actions/checkout@v4
-        with:
-          repository: julien-m/penflow
-          ref: dd356b95f8543d025b85632ce3998eed88fef07c
-          persist-credentials: false
-          path: .ci-deps/penflow
-      - name: Install pinned Penflow CLI
-        run: uv pip install --no-cache --system ./.ci-deps/penflow
-      - name: Remove Penflow dependency checkout
-        if: always()
-        run: |
-          python - <<'PYTHON'
-          import shutil
-          from pathlib import Path
-          checkout = Path(".ci-deps/penflow")
-          if checkout.exists():
-              shutil.rmtree(checkout)
-          PYTHON
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -102,7 +82,7 @@ jobs:
       - run: ruff format --check .
       - run: pyright validator
       - run: mypy .
-      - run: pytest tests/ --ignore=tests/integration -v --tb=short
+      - run: pytest tests/ --ignore=tests/integration -m "not requires_penflow_cli" -v --tb=short
       - run: >
           pytest tests/test_visual_gate.py
           tests/test_visual_gate_receipts.py
@@ -213,6 +193,39 @@ jobs:
           uv export --frozen --no-hashes --no-emit-project --extra dev --extra integration -o "$RUNNER_TEMP/requirements.txt"
           uv pip install --system -r "$RUNNER_TEMP/requirements.txt"
           uv pip install --system --no-deps -e .
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: npm ci
+      # Node 26 stalls after the browser download; Node 20 completes installation.
+      - name: Use Node for browser installation
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.PLAYWRIGHT_INSTALL_NODE_VERSION }}
+      - run: npx playwright install --with-deps chromium
+      - name: Restore test and generation runtime
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: pytest tests/integration/ -m "level_3a and not requires_penflow_cli" -v --tb=short
+
+  penflow-compatibility:
+    name: "Historical Penflow compatibility"
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: 'false'
+      - name: Install locked toolchain and dependencies
+        # Install the exact versions from uv.lock so ruff/mypy/pytest match local runs.
+        run: |
+          uv export --frozen --no-hashes --no-emit-project --extra dev --extra integration -o "$RUNNER_TEMP/requirements.txt"
+          uv pip install --system -r "$RUNNER_TEMP/requirements.txt"
+          uv pip install --system --no-deps -e .
       # Public Penflow (MIT): commit-map equivalent of retired private revision dcbfea6.
       - name: Checkout pinned Penflow CLI
         uses: actions/checkout@v4
@@ -236,15 +249,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
-      - run: npm ci
-      # Node 26 stalls after the browser download; Node 20 completes installation.
-      - name: Use Node for browser installation
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.PLAYWRIGHT_INSTALL_NODE_VERSION }}
-      - run: npx playwright install --with-deps chromium
-      - name: Restore test and generation runtime
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-      - run: pytest tests/integration/ -m level_3a -v --tb=short
+      - run: pytest tests/ --ignore=tests/integration -m requires_penflow_cli -v --tb=short

@@ -41,6 +41,7 @@ def test_visual_test_completion_fails_before_write(
     assert pipeline.read_text() == PIPELINE_MD
 
 
+@pytest.mark.requires_penflow_cli
 def test_pipeline_lifecycle_preparation_coding_test_and_replay(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -87,7 +88,9 @@ def test_terminal_pipeline_revalidates_even_outside_test_phase(
 
 def test_partial_visual_opt_out_exposes_active_contradiction(tmp_path: Path) -> None:
     feature(tmp_path, visual=False)
-    classification = detect_visual_feature(project_root=tmp_path, feature_slug=SLUG)
+    classification = detect_visual_feature(
+        project_root=tmp_path, feature_slug=SLUG, historical=True
+    )
     assert classification.classification == "NON_VISUAL"
     assert classification.signals.s4_flow_ui_contract
     with pytest.raises(PenflowClosureError, match="visual_authority_conflict"):

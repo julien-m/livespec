@@ -17,12 +17,14 @@ import subprocess
 from pathlib import Path
 
 import frontmatter
+from yaml import YAMLError
 
 from validator.coherence.rule_engine import run_coherence
 from validator.coherence.violation import Severity
 from validator.conventions_receipt_policy import evaluate_conventions_receipt_policy
 from validator.journeys import scan_journeys
 from validator.journeys.models import JourneySeverity
+from validator.registry_links import DESIGN_IMAGE_SUFFIXES, local_reference_path, screen_references
 
 from .models import CleanupAction, DoctorFinding, DoctorReport, DoctorSeverity, DoctorStatus
 
@@ -45,7 +47,6 @@ _PATH_SUFFIXES = {
     ".md",
     ".pdf",
     ".pen",
-    ".png",
     ".py",
     ".rs",
     ".sh",
@@ -56,7 +57,7 @@ _PATH_SUFFIXES = {
     ".txt",
     ".yaml",
     ".yml",
-}
+} | DESIGN_IMAGE_SUFFIXES
 
 
 def run_doctor(
@@ -90,6 +91,7 @@ def run_doctor(
     findings.extend(_scan_conventions_receipt_policy(project_root))
     findings.extend(_scan_lifecycle(specs_root))
     findings.extend(_scan_journey_health(project_root))
+    findings.extend(_scan_design_references(specs_root))
     visual_findings, visual_actions = _scan_visual_orphans(specs_root)
     findings.extend(visual_findings)
     if fix_plan or apply_cleanup:
@@ -364,6 +366,34 @@ def _scan_lifecycle(specs_root: Path) -> list[DoctorFinding]:
                     suggested_action="Add superseded_by or deprecated_reason metadata.",
                 )
             )
+    return findings
+
+
+def _scan_design_references(specs_root: Path) -> list[DoctorFinding]:
+    """Report dangling feature links without treating the resource as runtime proof."""
+    project_root = specs_root.parent
+    findings: list[DoctorFinding] = []
+    for spec_path in sorted((specs_root / "features").glob("*/spec.md")):
+        missing: set[Path] = set()
+        try:
+            for row in screen_references(spec_path):
+                for link in row.links:
+                    path = local_reference_path(project_root, spec_path, link)
+                    if path is not None and not path.is_file():
+                        missing.add(path.relative_to(project_root.resolve()))
+        except (OSError, ValueError, YAMLError):
+            continue
+        findings.extend(
+            DoctorFinding(
+                code="missing_design_reference",
+                severity=DoctorSeverity.WARNING,
+                category="visual",
+                message=f"Design reference {path} does not resolve to a file.",
+                feature=spec_path.parent.name,
+                path=path.as_posix(),
+            )
+            for path in sorted(missing)
+        )
     return findings
 
 

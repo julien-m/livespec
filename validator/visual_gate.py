@@ -2,17 +2,14 @@
 # @spec(AC-005)
 # @spec(FR-018)
 
-"""Visual feature gate for ``/spec-check``, ``/spec-fix``, ``/spec-test``,
-``/spec-feature``.
+"""Feature-scoped UI classification and explicit historical visual diagnostics.
 
 # @spec FR-100: Deterministic visual-feature detection — feature TBD (visual-gate-fix cycle)
 # @spec FR-101: Penflow + design-alignment aggregation — feature TBD (visual-gate-fix cycle)
 # @spec FR-102: No-copy registry invariant — feature TBD (visual-gate-fix cycle)
 # @spec FR-103: Runtime-under-design-screens detector — feature TBD (visual-gate-fix cycle)
 
-The visual gate is the *single* checkpoint that the four user-facing skill
-flows must call to decide whether a visual feature can be marked done. It
-aggregates:
+The historical visual gate aggregates:
 
 * Penflow workspace status (``penflow_contract.get_penflow_contract_status``).
 * Design-alignment compare reports for any screen present in
@@ -33,17 +30,13 @@ import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Literal, cast
+from typing import TYPE_CHECKING, Literal, cast
 
 import frontmatter
 import mistune
 
 from validator.design_alignment.core import compare_contract_files
 from validator.design_alignment.models import AlignmentResult
-from validator.penflow_contract import (
-    PenflowContractStatus,
-    get_penflow_contract_status,
-)
 from validator.registry_links import (
     BASELINES_DIRNAME,
     DESIGN_REGISTRY_DIR,
@@ -55,6 +48,7 @@ from validator.registry_links import (
     expected_registry_baseline_path,
     expected_registry_mockup_path,
     find_runtime_misplaced_under_design_screens,
+    readable_design_images,
     sha256_of,
     validate_manifest,
 )
@@ -67,6 +61,9 @@ from validator.visual_evidence import (
     verify_visual_receipt,
     write_visual_receipt,
 )
+
+if TYPE_CHECKING:
+    from validator.penflow_contract import PenflowContractStatus
 
 Classification = Literal["VISUAL", "NON_VISUAL", "CONFLICT"]
 Verdict = Literal["PASS", "FAIL", "BLOCKED"]
@@ -474,7 +471,9 @@ def _has_feature_scoped_penflow(project_root: Path, feature_slug: str) -> bool:
     return False
 
 
-def _surfaces_yaml_mentions_feature(project_root: Path, feature_slug: str) -> bool:
+def _surfaces_yaml_mentions_feature(
+    project_root: Path, feature_slug: str, *, historical: bool = False
+) -> bool:
     """Return True only when ``.specs/surfaces.yaml`` actually references the slug.
 
     Project-level ``surfaces.yaml`` describes every UI surface — its mere
@@ -501,6 +500,12 @@ def _surfaces_yaml_mentions_feature(project_root: Path, feature_slug: str) -> bo
     parsed = _as_mapping(parsed_raw)
     if parsed is None:
         return False
+
+    def matches(value: object) -> bool:
+        return isinstance(value, str) and (
+            feature_slug in value if historical else feature_slug == value
+        )
+
     surfaces = _as_list(parsed.get("surfaces"))
     if surfaces is not None:
         for entry_raw in surfaces:
@@ -509,12 +514,10 @@ def _surfaces_yaml_mentions_feature(project_root: Path, feature_slug: str) -> bo
                 continue
             for key in ("id", "feature", "feature_slug", "slug"):
                 value = entry.get(key)
-                if isinstance(value, str) and feature_slug in value:
+                if matches(value):
                     return True
             features = _as_list(entry.get("features"))
-            if features is not None and any(
-                isinstance(f, str) and feature_slug in f for f in features
-            ):
+            if features is not None and any(matches(f) for f in features):
                 return True
     # Fallback: top-level features map keyed by slug.
     features_top = parsed.get("features")
@@ -522,9 +525,7 @@ def _surfaces_yaml_mentions_feature(project_root: Path, feature_slug: str) -> bo
     if feature_map is not None and feature_slug in feature_map:
         return True
     feature_list = _as_list(features_top)
-    return feature_list is not None and any(
-        isinstance(f, str) and feature_slug in f for f in feature_list
-    )
+    return feature_list is not None and any(matches(f) for f in feature_list)
 
 
 def _active_ui_node_text(node: dict[str, object]) -> str:
@@ -544,13 +545,14 @@ def _active_ui_node_text(node: dict[str, object]) -> str:
 
 # @spec FR-006: active source sections participate before generated artifacts exist
 # — .specs/features/077-penflow-cumulative-verdict-consumer/spec.md#fr-006
-def _has_active_spec_ui_sections(spec_md: Path) -> bool:
+def _has_active_spec_ui_sections(spec_md: Path, *, historical: bool = False) -> bool:
     """Detect content in real UI sections; examples and non-applicability do not opt in."""
     if not spec_md.is_file():
         return False
     body = frontmatter.loads(spec_md.read_text(encoding="utf-8")).content
     nodes = _as_list(mistune.create_markdown(renderer="ast", plugins=["table"])(body)) or []
     active_section = False
+    names = {"screens", "penflow contract"} if historical else {"screens"}
     nonapplicable = {"", "n/a", "not applicable", "none", "non applicable", "sans objet"}
     for value in nodes:
         node = _as_mapping(value)
@@ -560,10 +562,8 @@ def _has_active_spec_ui_sections(spec_md: Path) -> bool:
             attrs = _as_mapping(node.get("attrs")) or {}
             level = attrs.get("level")
             if isinstance(level, int) and level <= 2:
-                active_section = level == 2 and _active_ui_node_text(node).strip().casefold() in {
-                    "screens",
-                    "penflow contract",
-                }
+                title = _active_ui_node_text(node).strip().casefold()
+                active_section = level == 2 and title in names
             continue
         # Stop as soon as a declared section has substantive content; generated
         # artifacts are deliberately not prerequisites for source classification.
@@ -574,23 +574,31 @@ def _has_active_spec_ui_sections(spec_md: Path) -> bool:
     return False
 
 
-def detect_visual_feature(*, project_root: Path, feature_slug: str) -> VisualClassification:
-    """Apply the P0-A deterministic detection table."""
+# @spec FR-003: Classify current UI without provider state
+# — .specs/features/124-design-source-fidelity/spec.md#fr-003
+def detect_visual_feature(
+    *, project_root: Path, feature_slug: str, historical: bool = False
+) -> VisualClassification:
+    """Classify a feature, including vendor-specific signals only during replay."""
     feature_dir = _feature_dir(project_root, feature_slug)
     spec_md = feature_dir / "spec.md"
 
     s1_present, s1_false = _read_spec_visual_marker(spec_md)
-    s2_feature_screens = (
-        (feature_dir / "design").is_dir() and any((feature_dir / "design").rglob("*.png"))
-    ) or (
-        (project_root / DESIGN_REGISTRY_DIR / "screens" / feature_slug).is_dir()
-        and any((project_root / DESIGN_REGISTRY_DIR / "screens" / feature_slug).rglob("*.png"))
+    screen_roots = (
+        feature_dir / "design",
+        project_root / DESIGN_REGISTRY_DIR / "screens" / feature_slug,
     )
-    s3_penflow = _has_feature_scoped_penflow(project_root, feature_slug)
-    s4_flow_ui = (feature_dir / "design" / "flow-ui-contract").is_dir()
+    if historical:
+        s2_feature_screens = any(any(root.rglob("*.png")) for root in screen_roots)
+    else:
+        s2_feature_screens = any(
+            readable_design_images(list(root.rglob("*"))) for root in screen_roots
+        )
+    s3_penflow = historical and _has_feature_scoped_penflow(project_root, feature_slug)
+    s4_flow_ui = historical and (feature_dir / "design" / "flow-ui-contract").is_dir()
     baseline_dir = feature_dir / "baselines"
     s5_baselines = baseline_dir.is_dir() and any(baseline_dir.rglob("*.png"))
-    s6_surfaces = _surfaces_yaml_mentions_feature(project_root, feature_slug)
+    s6_surfaces = _surfaces_yaml_mentions_feature(project_root, feature_slug, historical=historical)
 
     signals = VisualFeatureSignals(
         s1_spec_marker=s1_present,
@@ -600,7 +608,7 @@ def detect_visual_feature(*, project_root: Path, feature_slug: str) -> VisualCla
         s4_flow_ui_contract=s4_flow_ui,
         s5_feature_baselines=s5_baselines,
         s6_surfaces_yaml=s6_surfaces,
-        s7_spec_ui_sections=_has_active_spec_ui_sections(spec_md),
+        s7_spec_ui_sections=_has_active_spec_ui_sections(spec_md, historical=historical),
     )
 
     # Preserve the partial visual gate opt-out while exposing active signals
@@ -608,10 +616,7 @@ def detect_visual_feature(*, project_root: Path, feature_slug: str) -> VisualCla
     if s1_false:
         return VisualClassification(classification="NON_VISUAL", signals=signals)
 
-    if signals.strong_count >= 1:
-        if s1_present is False and signals.s5_feature_baselines is False:
-            # Active source declarations and artifacts both establish visual work.
-            return VisualClassification(classification="VISUAL", signals=signals)
+    if signals.strong_count >= 1 or (s1_present and not historical):
         return VisualClassification(classification="VISUAL", signals=signals)
     if signals.strong_count == 0 and signals.weak_count >= 1:
         weak_signals = [
@@ -824,8 +829,10 @@ def validate_gate(
     strict_links: bool = True,
     receipt_path: Path | None = None,
 ) -> GateReport:
-    """Run the visual gate against ``feature_slug`` and return a ``GateReport``."""
-    classification = detect_visual_feature(project_root=project_root, feature_slug=feature_slug)
+    """Run the explicitly requested historical gate and preserve its verdicts."""
+    classification = detect_visual_feature(
+        project_root=project_root, feature_slug=feature_slug, historical=True
+    )
 
     if classification.classification == "NON_VISUAL":
         return GateReport(
@@ -854,7 +861,9 @@ def validate_gate(
             ),
         )
 
-    # VISUAL → run sub-checks.
+    # Historical readiness reads saved workspace artifacts without invoking the CLI.
+    from validator.penflow_contract import get_penflow_contract_status
+
     penflow_status = get_penflow_contract_status(
         project_root,
         require_actual=False,

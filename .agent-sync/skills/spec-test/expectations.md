@@ -8,6 +8,8 @@ last_reviewed: 2026-10-16
 
 # Expectations — /spec-test
 
+Use these expectations when verifying the archived certification workflow. Read [the current delivery policy](../../../system/review-led-delivery.md) for ordinary command behavior.
+
 ## 1. Purpose
 
 Audit test coverage, generate missing tests, execute the suite, and verify visual fidelity.

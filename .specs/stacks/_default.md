@@ -40,9 +40,9 @@ updated: 2026-04-13
 
 | Layer | Choice | Notes |
 |---|---|---|
-| Design | Pencil (MCP enabled) | Anthropic-inspired design system (warm beige #FAFAF9, amber #D97706, charcoal #1A1A1A); PNG/PDF export; Lucide icons |
+| Design | No bundled editor | LiveSpec is a CLI. Consumer projects choose their reference sources and application tooling. |
 
-> Note: LiveSpec is a CLI tool with no UI screens. The design tool is configured at the global level for use when designing spec mockups for LiveSpec's own feature specs.
+Read [the opt-in integration procedure](../../system/integrations.md) for user-level design tooling.
 
 ---
 

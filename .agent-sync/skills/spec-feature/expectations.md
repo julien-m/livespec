@@ -8,6 +8,8 @@ last_reviewed: 2026-10-16
 
 # Expectations — /spec-feature
 
+Use these expectations when verifying the archived certification workflow. Read [the current delivery policy](../../../system/review-led-delivery.md) for ordinary command behavior.
+
 ## 1. Purpose
 
 Run the full feature pipeline: specify → plan → review → implement → test. Commit only when explicitly authorized.

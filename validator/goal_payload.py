@@ -138,7 +138,12 @@ def _goal_runtime(
     is_visual, visual_feature_slugs = _runtime_visual_scope(
         command, project_root, feature, normalized_flags
     )
-    has_penflow = _contracts._detect_penflow(project_root)
+    # Current skills contain no certificate inventories. Older pinned runtimes
+    # stored the same explicit diagnostic inventory directly in SKILL.md.
+    has_legacy_inventory = skill_path.name == "certification.md" or (
+        skill_path.is_file() and "## Execution Tasks" in skill_path.read_text(encoding="utf-8")
+    )
+    has_penflow = has_legacy_inventory and _contracts._detect_penflow(project_root)
     delivery_lane = goal_delivery_lane(command, project_root, feature, normalized_flags)
     extra = frozenset({f"lane-{delivery_lane['lane']}"}) if delivery_lane else frozenset()
     execution_tasks = _contracts._extract_execution_tasks(

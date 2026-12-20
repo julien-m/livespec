@@ -14,6 +14,6 @@ Treat [the former certification workflow](certification.md) as an explicit histo
 ## Work
 
 1. Resolve the existing feature and read its spec, plan, decisions, project context and applicable conventions.
-2. Implement the scoped change. Use targeted checks during coding and retain their true outcomes; no mandatory RED/GREEN receipts, conventions certificate or Penflow certification.
+2. For covered UI, resolve the approved revision before coding or resuming. Correct shared UI at its source and verify a real affected consumer. Implement the scoped change. Use targeted checks during coding and retain their true outcomes; no mandatory RED/GREEN receipts, conventions certificate or Penflow certification.
 3. Run one independent final review under the shared policy, or return the implementation and checks to the owning feature coordinator for that same review. Do not add a second review when the parent owns final delivery.
 4. Correct findings, recheck affected behavior and update implementation mappings, changelog and status honestly.

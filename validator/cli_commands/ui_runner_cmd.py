@@ -185,7 +185,8 @@ def check_command(
 def _discover_screens_in_feature(feature_dir: Path) -> list[str]:
     """Parse the `## Screens` table in `<feature_dir>/spec.md` and return ids.
 
-    Supported formats inside the table:
+    Declared reference rows use the Screen value as their stable identity.
+    Historical formats are also recognized:
       • Markdown table: `| Screen | Status | Reference |` — column 1 is the id
       • Bullet form:    `- **<id>.png** — description`
       • Bullet w/ link: ``- [`<id>.png`](...) — description``
@@ -202,9 +203,18 @@ def _discover_screens_in_feature(feature_dir: Path) -> list[str]:
     if not spec_path.is_file():
         return []
 
+    from validator.registry_links import screen_references
+
     try:
+        declared = list(screen_references(spec_path))
+        if declared:
+            return list(
+                dict.fromkeys(
+                    screen for row in declared if (screen := _normalize_screen_id(row.screen))
+                )
+            )
         text = spec_path.read_text(encoding="utf-8")
-    except OSError:
+    except (OSError, ValueError, yaml.YAMLError):
         return []
 
     # Find the Screens section (between `## Screens` and the next `## ` heading).

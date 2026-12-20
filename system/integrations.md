@@ -142,63 +142,32 @@ hook can be re-used outside a feature context without crashing.
 When `--feature` is provided but the slug does not match `^\d{3}-`
 (e.g. test fixtures, legacy slugs), `{{feature_number}}` is left literal.
 No warning is emitted — the responsibility of slug validation lies with
-the Identity Guard of `.agent-sync/skills/spec-feature/SKILL.md`, not the resolver.
+the command or phase invoking the resolver, using the target project root.
 
 ---
 
 ## Runtime injection
 
-LiveSpec commands invoke the runtime CLI from the directive injected by
-`system/anti-drift-block.md`:
+Run from the target project's root using its selected LiveSpec runtime. In a write-enabled command or phase that supports hooks, resolve once at each applicable `before` or `after` boundary. Use the actual command name without the `spec-` prefix, and include `--feature <slug>` when the feature identity is known.
 
 ```bash
-livespec hooks resolve --event before --command <cmd> [--feature <slug>]
-livespec hooks resolve --event after  --command <cmd> [--feature <slug>]
+livespec hooks resolve --event before --command specify
+livespec hooks resolve --event before --command plan --feature <slug>
 ```
 
-The CLI prints the concatenated, template-rendered chain on stdout
-(blocks separated by `\n\n---\n\n`). Stdout is empty when nothing
-applies. Exit code is **always 0** — absence is never an error.
-
-Diagnostic (read-only) :
+Apply the rendered text as instructions within the current authorization. The resolver prints the L0–L3 chain. Empty output means nothing applies. Report an actual resolver error with its effect. Discovery and read-only previews may inspect resolved text without running its actions. Review [the hook rules](hooks.md) for precedence.
 
 ```bash
-livespec integrations list           # tabular view of all L0 files
-/spec-hooks <command>                # shows the full L0→L3 chain for <command>
+livespec integrations list
 ```
 
----
+## Chained and resumed invocations
 
-## Chained / pipeline invocations
+Use the effective phase name for both inline and delegated phases. The executor resolves and applies each boundary by default. If the parent resolves a boundary, pass the target root, rendered context and whether the instructions have already been applied. Apply them once through the responsible executor. Retain consumed boundaries in in-flight and resumed work context. A fresh phase intentionally started after a scope or input change uses the current configuration.
 
-The hook resolver always receives the name of the **currently executing
-sub-command**, not the outer pipeline. Implementation contract (locked
-by Decision D-α option β):
+A configuration naming `[specify, plan]` applies to those phases when they actually run, including inside `spec-feature` or `spec-ship`. Reusing an already completed phase does not trigger its hooks again. List `feature` to select the outer boundary explicitly. When a design action is applicable to both phases, reuse the existing approved artifact or a current draft rather than generating it twice.
 
-1. `/spec-feature` resolves `before-feature` / `after-feature` at its
-   outer boundary.
-2. Before spawning each subagent (Specify, Plan, Implement, Test, …), the
-   `.agent-sync/skills/spec-feature/SKILL.md` supervisor resolves the current
-   LiveSpec `project_root`, runs the subagent with `cwd`/working directory fixed
-   to that root, and prepends a synthetic `/spec-<subcmd>` invocation header.
-   If the native agent API has no cwd field, the prompt first instructs
-   `cd <project_root>` and **Read** [`../.specs/spec-system.md`](../.specs/spec-system.md).
-   The subagent then resolves `before-<subcmd>` / `after-<subcmd>`.
-3. The same rule applies to `.agent-sync/skills/spec-ship/SKILL.md` (batch wrapper).
-4. **No automatic propagation from outer to inner.** Integrations target
-   sub-phases by listing them explicitly in `commands:`. To inject at
-   both outer and inner, list every relevant name.
-
-> ⚠️ `--economy` mode and Level 0 integrations
->
-> Integrations targeting sub-phases (`commands: [specify, plan, implement, …]`)
-> are NOT injected when running `/spec-feature --economy`. The economy mode
-> executes those phases inline in the main context without spawning subagents,
-> so the runtime directive only resolves at the outer `feature` boundary.
->
-> Workaround: omit `--economy` (default pipeline mode injects normally), OR
-> list `feature` explicitly in `commands:` to inject at the outer boundary in
-> both modes.
+A local file can describe manual export, a project command or an installed skill selected by the user. An unavailable tool or unreadable reference stays visible as a finding. For prior configurations that invoke `/mockup-factory`, keep the explicit integration file and use that skill only on hosts where the user installed and authorized it.
 
 ---
 
@@ -232,8 +201,7 @@ commands: [specify, plan]
 order: 50
 ---
 
-Generate or refresh visual mockups via `/mockup-factory` before producing
-screens or design plans.
+Read the feature’s design inventory. If a design is required and missing, prepare the requested states in the configured channel and record pending approval. Reuse an approved export that covers the state and profile.
 ```
 
 ### `after` hook with template variables

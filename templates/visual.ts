@@ -1,6 +1,6 @@
 /**
  * Visual testing helper for LiveSpec projects.
- * Provides regression detection (vs baseline) and design fidelity (vs Pencil mockup).
+ * Provides separate comparisons against regression baselines and approved design references.
  *
  * Usage:
  *   import { compareRegression, compareDesign } from './visual'
@@ -102,33 +102,32 @@ export async function compareRegression(
 }
 
 /**
- * Compare the current page screenshot against a Pencil mockup PNG.
- * Mockup path: .specs/design/screens/<screen-name>.png
+ * Compare the current page screenshot against an approved reference PNG.
  * Diff output: test-results/visual-diffs/<testName>-design/
  *
- * If mockupPath does not exist, logs a warning and skips (no error).
+ * If referencePath does not exist, logs a warning and skips the comparison.
  * Throws on mismatch > threshold with paths to diff images.
  */
 export async function compareDesign(
   page: Page,
-  mockupPath: string,
+  referencePath: string,
   options: DesignOptions = {}
 ): Promise<void> {
   const threshold = options.threshold ?? 0.05
   const ignoreRegions = options.ignoreRegions ?? []
 
-  if (!fs.existsSync(mockupPath)) {
-    console.warn(`[visual] Design fidelity skipped — mockup not found: ${mockupPath}`)
+  if (!fs.existsSync(referencePath)) {
+    console.warn(`[visual] Design fidelity skipped — reference not found: ${referencePath}`)
     return
   }
 
-  const testName = path.basename(mockupPath, '.png') + '-design'
+  const testName = path.basename(referencePath, '.png') + '-design'
   const diffDir = path.join('test-results', 'visual-diffs', testName)
 
   const actualBuffer = await page.screenshot({ fullPage: false })
-  const mockupBuffer = fs.readFileSync(mockupPath)
+  const referenceBuffer = fs.readFileSync(referencePath)
 
-  const result = await _pixelmatchDiff(actualBuffer, mockupBuffer, {
+  const result = await _pixelmatchDiff(actualBuffer, referenceBuffer, {
     diffDir,
     ignoreRegions,
   })
@@ -136,10 +135,10 @@ export async function compareDesign(
   if (result.mismatch > threshold) {
     throw new Error(
       `[visual] Design divergence for "${testName}": ${(result.mismatch * 100).toFixed(2)}% diff (threshold: ${(threshold * 100).toFixed(2)}%)\n` +
-      `  mockup:   ${mockupPath}\n` +
+      `  reference: ${referencePath}\n` +
       `  diff:     ${result.diffPath}\n` +
       `  actual:   ${result.actualPath}\n` +
-      `Review the design diff and either fix the implementation or update the mockup.`
+      `Review the difference against the approved design revision.`
     )
   }
 

@@ -22,6 +22,7 @@ def _approval_files(root: Path) -> dict[str, bytes]:
     }
 
 
+@pytest.mark.requires_penflow_cli
 @pytest.mark.parametrize("failure", ["terminal", "malformed_row"])
 def test_rejected_plan_review_does_not_publish_approval(
     project: ReviewProject, monkeypatch: pytest.MonkeyPatch, failure: str
@@ -79,6 +80,7 @@ def _change_review(project: ReviewProject, result: Path, change: str) -> Path:
     return result
 
 
+@pytest.mark.requires_penflow_cli
 @pytest.mark.parametrize("change", ["none", "snapshot", "reviewer", "raw"])
 def test_terminal_review_replays_only_the_certified_approval(
     project: ReviewProject, monkeypatch: pytest.MonkeyPatch, change: str
@@ -97,6 +99,7 @@ def test_terminal_review_replays_only_the_certified_approval(
     assert _approval_files(project.root) == before
 
 
+@pytest.mark.requires_penflow_cli
 def test_terminal_replay_still_requires_current_closure(
     project: ReviewProject, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -117,6 +120,7 @@ def test_terminal_replay_still_requires_current_closure(
     assert _approval_files(project.root) == before
 
 
+@pytest.mark.requires_penflow_cli
 def test_new_review_can_resume_after_reopening_an_existing_phase(
     project: ReviewProject, monkeypatch: pytest.MonkeyPatch
 ) -> None:

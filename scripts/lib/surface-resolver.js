@@ -12,7 +12,13 @@ import { existsSync, readdirSync, readFileSync } from 'fs';
 import { join, relative, resolve } from 'path';
 
 const SURFACES_CONFIG = '.specs/surfaces.yaml';
-const PENCIL_MOCKUP_DIR = '.specs/design/screens';
+export const DESIGN_REFERENCE_DIR = '.specs/design/screens';
+
+export function hasDesignReferences() {
+  return existsSync(DESIGN_REFERENCE_DIR) &&
+    readdirSync(DESIGN_REFERENCE_DIR, { recursive: true, withFileTypes: true })
+      .some(entry => (entry.isFile() || entry.isSymbolicLink()) && /\.png$/i.test(entry.name));
+}
 
 const WEB_MARKERS = [
   'react', 'vue', 'next', 'nuxt', 'svelte', '@angular', 'astro',
@@ -276,6 +282,7 @@ function resolveFromFilesystem() {
 
 function enrichSurface(surface) {
   const basePath = surface.path || '.';
+  const designReferences = hasDesignReferences();
 
   return {
     id: surface.id,
@@ -287,8 +294,8 @@ function enrichSurface(surface) {
     // Derived properties for script compatibility
     frontendMode: basePath !== '.' && basePath !== 'tests/visual',
     routesDir: findRoutesDir(basePath),
-    hasPencilMockups: existsSync(PENCIL_MOCKUP_DIR) &&
-      readdirSync(PENCIL_MOCKUP_DIR).some(f => f.toLowerCase().endsWith('.png')),
+    hasDesignReferences: designReferences,
+    hasPencilMockups: designReferences, // Compatibility alias for existing callers.
   };
 }
 
@@ -329,7 +336,7 @@ if (isDirectRun) {
     console.log(`    runner:     ${s.runner}`);
     console.log(`    frontendMode: ${s.frontendMode}`);
     console.log(`    routesDir:  ${s.routesDir || '(none)'}`);
-    console.log(`    pencilMode: ${s.hasPencilMockups}`);
+    console.log(`    designReferences: ${s.hasDesignReferences}`);
     if (s.runnerConfig) console.log(`    runnerConfig: ${s.runnerConfig}`);
     console.log('');
   }

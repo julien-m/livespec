@@ -45,6 +45,7 @@ build-backend = "setuptools.build_meta"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = [
+    "requires_penflow_cli: historical compatibility tests invoking the pinned Penflow CLI",
     "unit: ordinary isolated tests (2 second managed limit)",
     "integration: local integration tests (10 second managed limit)",
     "acceptance: acceptance scenarios (30 second managed limit)",

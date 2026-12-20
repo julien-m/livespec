@@ -45,7 +45,6 @@ See ``system/grammar/behavioral-specs-v1.md`` and the State Diagram in
 
 from __future__ import annotations
 
-import os
 import re
 from dataclasses import dataclass, field
 from enum import Enum
@@ -54,6 +53,8 @@ from typing import Literal
 
 import frontmatter  # type: ignore[import-untyped]  # Dependency lacks typing metadata in this environment.
 import yaml  # type: ignore[import-untyped]  # PyYAML is pinned in-repo, but stub packages are not installed.
+
+from .registry_links import DESIGN_IMAGE_SUFFIXES, readable_design_images, select_screen_reference
 
 # ─── Public enum (FR-003) ────────────────────────────────────────────────────
 
@@ -431,11 +432,8 @@ class GenerationMode(str, Enum):  # noqa: UP042 — public API name, str-mixin k
     NATIVE_INTERVIEW = "native-interview"
 
 
-# File extensions considered as mockup sources for Mode C detection. Order
-# matters — `.pen` is highest-priority per spec.md Edge Cases (multiple
-# mockups → `.pen` first, else PNG).
 MOCKUP_EXTENSIONS: tuple[str, ...] = ("pen", "png")
-"""@spec FR-001: Mockup extensions for Mode C detection — spec.md#fr-001"""
+"""Historic mockup extension order for explicitly requested F045 diagnostics."""
 
 
 def _flow_path_for(specs_root: Path, slug: str) -> Path:
@@ -443,34 +441,58 @@ def _flow_path_for(specs_root: Path, slug: str) -> Path:
     return specs_root / "flows" / f"{slug}.md"
 
 
-def _candidate_mockup_paths(specs_root: Path, slug: str) -> list[Path]:
-    """List candidate mockup paths for a slug, in priority order.
+def select_behavioral_mockup(
+    slug: str,
+    specs_root: Path,
+    *,
+    spec_path: Path | None,
+    state: str | None,
+    profile: str | None,
+    variant: str | None,
+    mockup_paths: list[Path] | None = None,
+    historical: bool = False,
+) -> Path | None:
+    """Resolve the same approved reference or unique proposal for both producers."""
+    registry = specs_root / "design" / "screens"
+    if historical:
+        paths = mockup_paths
+        if paths is None:
+            paths = [registry / f"{slug}.{ext}" for ext in MOCKUP_EXTENSIONS]
+        readable = readable_design_images(paths, historical=True)
+        for ext in MOCKUP_EXTENSIONS:
+            for path in paths:
+                if path.suffix.casefold() == f".{ext}" and path.resolve() in readable:
+                    return path
+        return None
 
-    Order matches :data:`MOCKUP_EXTENSIONS` — `.pen` first, then `.png`.
-    """
-    return [specs_root / "design" / "screens" / f"{slug}.{ext}" for ext in MOCKUP_EXTENSIONS]
-
-
-def _has_readable_mockup(specs_root: Path, slug: str) -> bool:
-    """Return ``True`` iff at least one candidate mockup file is non-empty.
-
-    Files of size zero (or unreadable via ``os.stat``) are NOT considered
-    readable — Mode C is expected to fall back to Mode B in that case
-    (FR-013).
-    """
-    for path in _candidate_mockup_paths(specs_root, slug):
-        try:
-            if path.exists() and os.stat(path).st_size > 0:
-                return True
-        except OSError:
-            continue
-    return False
+    if not slug or Path(slug).name != slug or slug in {".", ".."}:
+        raise ValueError(f"design_reference_invalid_screen: {slug}")
+    if spec_path is not None:
+        declared, reference = select_screen_reference(
+            specs_root.parent, spec_path, slug, state=state, profile=profile, variant=variant
+        )
+        if declared:
+            return reference
+    paths = mockup_paths
+    if paths is None:
+        parents = [registry] if spec_path is None else [registry / spec_path.parent.name, registry]
+        paths = [
+            parent / f"{slug}{suffix}" for parent in parents for suffix in DESIGN_IMAGE_SUFFIXES
+        ]
+    readable = readable_design_images(paths)
+    return readable.pop() if len(readable) == 1 else None
 
 
 def detect_mode(
     slug: str,
     specs_root: Path,
     override: GenerationMode | None = None,
+    *,
+    spec_path: Path | None = None,
+    state: str | None = None,
+    profile: str | None = None,
+    variant: str | None = None,
+    historical: bool = False,
 ) -> GenerationMode:
     """Detect the F045 generation mode for ``slug`` under ``specs_root``.
 
@@ -484,6 +506,11 @@ def detect_mode(
         override: Optional caller-provided override. When set, returned
             verbatim — feasibility (e.g. ``MOCKUP_DERIVED`` requires an
             actual mockup file) is the caller's responsibility.
+        spec_path: Feature spec containing declared screen references.
+        state: Optional exact state identifier.
+        profile: Optional exact capture profile identifier.
+        variant: Optional exact variant identifier.
+        historical: Use the legacy candidate order for an explicit F045 replay.
 
     Returns:
         The selected :class:`GenerationMode`.
@@ -494,7 +521,18 @@ def detect_mode(
     if _flow_path_for(specs_root, slug).exists():
         return GenerationMode.REUSE
 
-    if _has_readable_mockup(specs_root, slug):
+    if (
+        select_behavioral_mockup(
+            slug,
+            specs_root,
+            spec_path=spec_path,
+            state=state,
+            profile=profile,
+            variant=variant,
+            historical=historical,
+        )
+        is not None
+    ):
         return GenerationMode.MOCKUP_DERIVED
 
     return GenerationMode.NATIVE_INTERVIEW

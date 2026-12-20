@@ -4,7 +4,9 @@
 
 # Penflow Contract Gate
 
-Penflow is the primary UI behavior contract when a project has root `penflow/`.
+Use this reference for explicitly selected historical diagnostics or workspace imports. Read [the approved reference workflow](../review-led-delivery.md#approved-mockup-fidelity) for ordinary UI delivery.
+
+For the historical workflow, a selected Penflow workspace supplies the primary UI behavior contract.
 In reports, screenshots remain visual regression gates; they never replace Penflow flow correctness.
 
 ## Workspace
@@ -177,7 +179,7 @@ Before its real plan review, the workflow runs:
 livespec penflow-contract review-snapshot --feature <feature_slug> --json
 ```
 
-The standard workflow writes closed `penflow_verification_policy` YAML metadata in each actual producing plan. The existing review-snapshot command automatically archives all active plans and generates the union of their required procedures; missing metadata in one of these plans blocks. A later plan cannot disable another active plan's procedure. The selected mode (`livespec` or `brainstorm_handoff`) follows authenticated ancestry. Each mode declares version 1 and generated_docs/native_geometry/homologous_references/native_export as required or not_applicable. Duplicate keys, unknown modes and missing decisions block. Inherited required procedures remain required, and validation independently recomputes the union. C20 must agree; the generator never copies candidate decisions from C20. Governed retirement is the existing path to reduce the active union.
+The historical certification workflow writes closed `penflow_verification_policy` YAML metadata in each actual producing plan. The existing review-snapshot command automatically archives all active plans and generates the union of their required procedures; missing metadata in one of these plans blocks. A later plan cannot disable another active plan's procedure. The selected mode (`livespec` or `brainstorm_handoff`) follows authenticated ancestry. Each mode declares version 1 and generated_docs/native_geometry/homologous_references/native_export as required or not_applicable. Duplicate keys, unknown modes and missing decisions block. Inherited required procedures remain required, and validation independently recomputes the union. C20 must agree; the generator never copies candidate decisions from C20. Governed retirement is the existing path to reduce the active union.
 
 For an actual dedicated workflow covering the whole reviewed scope instead of plan-local declarations, its caller uses `livespec penflow-contract policy-source --workflow <actual-producing-workflow-path> --project . --json` automatically before review. This archives the real workflow and its explicit metadata. It is not a fallback for partially declared active plans or missing artifacts, and adds no user-maintained document to standard planning.
 

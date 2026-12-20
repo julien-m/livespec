@@ -10,7 +10,7 @@ description: "View current stack, analyze change impact, create ADRs"
 argument-hint: "[change description]"
 ---
 
-> **Read** [`system/anti-drift-block.md`](../../../system/anti-drift-block.md) before starting — 6-field step shape (§1), ERROR/BLOCKED format (§2).
+Read [review led delivery](../../../system/review-led-delivery.md) before acting. Read [the anti-drift reference](../../../system/anti-drift-block.md) for any explicitly selected historical diagnostic. Use the `Steps` section for current stack work and edit the affected project records directly.
 
 # Command: /spec-stack
 
@@ -50,12 +50,7 @@ flowchart TD
 
 ---
 
-> **Hooks — before starting:** **Read** `before-stack` hooks from all 3 levels (skip missing files):
-> 1. `~/.claude/livespec/hooks/before-stack.md`
-> 2. `.specs/hooks/before-stack.md`
-> 3. `.specs/hooks/before-stack.local.md` (if `mode: override` → use only this one)
->
-> **Hooks — after completing:** Same resolution with `after-stack` at all 3 levels. The `after-stack` hook refreshes conventions when the stack changes.
+For a write-enabled change, read [runtime injection](../../../system/integrations.md#runtime-injection) and resolve `before-stack` and `after-stack` in the target project. Apply authorized instructions, including any configured conventions refresh. Show, decisions and impact modes remain read-only.
 
 ## Usage
 
@@ -286,7 +281,7 @@ This date is used by the `after-stack` hook, which rebuilds `.conventions/index.
 > Would you like me to create migration specs for the 4 affected features?
 > This will create `/spec-specify` tasks for each migration with the technical changes needed.
 
-If yes, spawn an independent native sub-agent for `/spec-specify "Migrate [feature] from Supabase to Firebase"` for each high/medium impact feature. Each child command must compile, emit, execute, and close its own goal.
+If yes, use [spec-specify](../spec-specify/SKILL.md) for each affected feature under the shared delivery policy. Carry the accepted ADR, target root and migration scope into the specification work.
 
 #### Step 7 — Regenerate Preflight Manifest
 
@@ -297,7 +292,7 @@ After creating the ADR and updating `_default.md`:
    b. Preserve Custom section (between `<!-- preflight:custom:start/end -->` markers)
    c. Deduplicate — do not overwrite existing checks
    d. Show diff: "Stack modified. Preflight updated: 2 checks added (vercel CLI, vercel-oauth), 1 check removed (heroku)."
-   e. Commit updated `preflight.md` via the `/git.commit` skill (do NOT invoke `git commit` directly — see `~/.claude/projects/claude-skills/projects/git-command/kit/rules/commit-via-skill.md`)
+   e. Record the observed update with the stack changes for review. Commit only within the user's existing authorization.
 2. If `.specs/preflight.md` does not exist → skip silently (project may not use preflight yet)
 
 ---
@@ -322,7 +317,7 @@ Lists all ADRs chronologically with summaries:
 
 ## Internal Command Invocations
 
-- [subagent] `/spec-specify "Migrate [feature] from <old> to <new>"` — executable only after migration-spec confirmation; resolve current LiveSpec `project_root`, run child with `cwd`/working directory=`project_root`; if native cwd is unavailable, child prompt must first `cd <project_root>` and **Read** [`../../../.specs/spec-system.md`](../../../.specs/spec-system.md) before command; child owns its goal.
+- [subagent] `/spec-specify "Migrate [feature] from <old> to <new>"` — executable only after migration-spec confirmation. Resolve current LiveSpec `project_root` and run the child with `cwd`/working directory=`project_root`. If native cwd is unavailable, the child prompt first instructs it to `cd <project_root>` and **Read** the target project's `.specs/spec-system.md`. Apply the shared delivery policy.
 - [suggestion] `/spec-plan <feature>` — displayed as a possible next action after stack impact analysis; not executed by `/spec-stack`.
 - [suggestion] `/spec-refresh-conventions --full` — described as hook behavior or operator recovery; not executed inline by `/spec-stack`.
 
@@ -341,10 +336,10 @@ Lists all ADRs chronologically with summaries:
 
 ## Execution Tasks
 
-> Machine-readable task inventory parsed by `livespec goal render`.
+> Historical inventory for expressly requested goal diagnostics. `livespec goal render` parses this section for those diagnostics. The current command follows the Steps section above and uses the existing review policy for requested changes.
 > Format: `- [branch] task description`
 > Active branches per run:
-> `always` · `visual` (UI feature with ## Screens, no --no-visual) · `penflow` (visual + penflow/ dir exists) · `generate` (no --audit-only, no --no-generate) · `visual-generate` (visual + generate both active) · `execute` (no --audit-only)
+> `always` · `visual` (UI feature with ## Screens, no --no-visual) · `penflow` (explicit historical inventory only) · `generate` (no --audit-only, no --no-generate) · `visual-generate` (visual + generate both active) · `execute` (no --audit-only)
 
 ### Phase 1 — Show Current Stack (no-arg mode)
 

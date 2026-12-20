@@ -16,7 +16,11 @@ Stack-agnostic rules — applies to all ecosystems:
 
 All commands come from the **Resolved Test Commands** table. Never hardcode commands.
 
+Use functional tests for observable behavior, matched design/runtime captures for fidelity, and prior runtime baselines for visual regression. Read [the current delivery policy](../review-led-delivery.md#checks-inform-the-review) for what the independent reviewer uses.
+
 ## Execution evidence
+
+The binding and receipt rules in this section and the following evidence-class section apply when explicitly running historical goal or progression diagnostics.
 
 <!-- @spec FR-010: Runner-owned acceptance proof — .specs/features/078-requirement-evidence-integrity/spec.md#fr-010 -->
 
@@ -63,6 +67,8 @@ All commands come from the **Resolved Test Commands** table. Never hardcode comm
 - `/spec-ship` requires it, including on `--resume`: `livespec validate <feature-dir> --progression ship` runs the `complete` checks, exits 1 with `release_evidence_invalid:<errors>` when the plan's evidence classes do not validate or a proof row names another step (fail closed) with `release_evidence_pending:<steps>` while a release step has no recorded proof, and with `release_evidence_unreadable:<error>` when the plan or implementation map cannot be read. The goal lists unreadable files under `runtime_context.release_evidence_unreadable` instead of failing the render; recording a proof changes the goal context, so the goal is recompiled.
 
 ## Generation evaluation
+
+For the historical prepared UI witness, retain its existing Penflow authority and compatibility requirements.
 
 <!-- @spec FR-014: Observed generation coverage — .specs/features/078-requirement-evidence-integrity/spec.md#fr-014 -->
 

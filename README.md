@@ -33,9 +33,9 @@ Six months later, nobody knows **why** something was built the way it was.
 | No traceability | **Implementation mapping** — every spec requirement links to `@spec` anchors in code |
 | Specs rot after launch | **Living docs** — specs updated when behavior changes |
 | No history | **Per-feature + journey changelogs** — every behavior and journey change is recorded |
-| UI behavior hidden in screenshots | **Penflow contracts** — root `penflow/` owns semantic UI flow correctness |
+| UI behavior hidden in screenshots | **Behavioral specs and journeys** describe interactions and outcomes, with approved design references for visual review. |
 | No visual testing | **Playwright baselines** built into implementation + check |
-| No quality evidence contract | **Native QE Analysis** built into specify, plan, and test goals |
+| Unverified delivery claims | The independent reviewer examines concrete checks and runtime observations. |
 | Regression flows tied to one feature | **Cross-feature User Journeys v2** — global journeys cover multiple features, compile once, and run as non-regression tests |
 | Stack decisions lost | **Stack presets with decision trees** — know WHY you chose each tool |
 | One-time init | **Brainstorm-driven init** — AI interviews you before generating anything |
@@ -63,15 +63,29 @@ A fresh native reviewer examines the complete change, relevant existing code, fi
 
 Read [the default delivery policy](system/review-led-delivery.md) for the complete workflow. Former skill bodies are retained as `certification.md` beside each compact skill for explicit historical diagnostics. `livespec goal`, `validate`, `conventions`, Penflow and other diagnostic CLI commands keep their real exit codes and historical semantics; they are no longer automatic prerequisites of skill delivery. Existing histories are preserved, and active missions are not silently migrated.
 
-### Approved mockups
+### Deliver from an approved PNG
 
-For UI covered by a user-approved mockup, update and verify the project's Penflow design before changing the UI code. Compare captures of the running product and the saved Penflow design side by side before accepting the UI. This applies to features, fixes and direct implementation across projects using the shared policy. Read [the approved mockup workflow](system/review-led-delivery.md#approved-mockup-fidelity).
+1. Follow [Quick Start](#quick-start) to initialize your application repository. Export one screen state as PNG from the tool you already use. Save the approved version in `.specs/design/screens/`, for example `profile-ready.png`. Record which revision and screen state the approval covers.
+2. Run `/spec-specify "Show the profile summary"`. In `## Screens`, use a row such as the one below, replacing its illustrative values with your reference and approval. Run `/spec-plan` for the resulting feature. Record the viewport, theme, scale and comparable data for the planned capture.
 
-## Historical goal diagnostics
+   ```markdown
+   | Screen | State | Profile | Reference | Revision | Approval | Expected behavior |
+   |---|---|---|---|---|---|---|
+   | profile | ready | web-1280-light | [Profile ready](../../design/screens/profile-ready.png) | R2 | Approved review for profile/ready R2 | AC-001 |
+   ```
 
-Explicit `livespec goal` diagnostics retain an outcome goal with an executable stop condition and their original receipt contracts. They inspect historical runs on request; standard review-led delivery does not create or prove these goals automatically.
+3. Run `/spec-implement` for that feature. Run the application with its normal tooling and capture the real `profile` screen in the `ready` state at the recorded profile. Save the capture outside the design export folder. Link the paired images in the final review. To exercise the comparison, move one visible element, capture the deviation, fix it, and capture again.
+4. Check that the review record links the exact approved revision and the final build capture. Read [the approved reference procedure](system/review-led-delivery.md#approved-mockup-fidelity) for missing evidence and user-approved exceptions.
 
-The generated LiveSpec Git hook is advisory and no longer launches strict certification or visual suites. Existing projects must migrate their LiveSpec-owned hook explicitly while preserving custom hooks.
+### Deliver without a design reference
+
+1. Initialize a repository with [Quick Start](#quick-start). Run `/spec-feature "Reject a blank project name and preserve the entered values"` in an application with a project form. For a CLI-only exercise, use `/spec-feature "Reject a blank project name with a nonzero exit code"`.
+2. Record expected validation and runtime behavior in the spec. Run the application's functional tests and exercise the feature through its actual entry point. For UI, also inspect the running state and any applicable regression captures.
+3. Give the review the functional observations, with design fidelity marked not applicable when no design is required or approved. Verify delivery through the feature's ACs and review result.
+
+Use the `/` form in Claude Code and the `$` form in Codex. Both examples use LiveSpec and the application runner. Teams can configure optional design instructions with [the existing hook mechanism](system/integrations.md#runtime-injection).
+
+For automated web comparisons, [ViewTrace](https://github.com/julien-m/viewtrace) can compare exported designs and observations of the running product, then produce a report for the LiveSpec review. Each project chooses its own design and capture tools.
 
 ## Conventions
 
@@ -84,18 +98,18 @@ Start reviews from the target project's `.conventions/`, when present, and follo
 | `/spec-init` | 3-phase conversational brainstorm → generates project profile, stack, `.specs/` structure + CLAUDE.md. `--from-code`: reverse-engineer existing codebase. |
 | `/spec-migrate` | Upgrade project to latest LiveSpec version — applies pending migrations, updates local symlinks |
 | `/spec-propose` | Analyze project context and intelligently propose the next feature(s) to build |
-| `/spec-specify` | Create a new feature spec with user stories, Mermaid flows, AC, FR, and native QE risks/evidence expectations |
-| `/spec-plan` | Generate technical plan with sequence, state, ER diagrams, and native QE gates/test evidence |
-| `/spec-implement` | APEX-style auto-pipeline: implement → test → visual baselines → map to spec. Multi-agent orchestration by default (`--mono` for single-agent) |
-| `/spec-test` | Audit AC test coverage, generate missing tests from Gherkin, execute suite, validate Penflow expected/actual UI trees, capture visual baselines, verify design fidelity, and enforce native QE evidence sufficiency |
+| `/spec-specify` | Create a spec with user stories, flows, ACs, FRs and applicable design references |
+| `/spec-plan` | Plan the affected contracts, implementation, checks and evidence |
+| `/spec-implement` | Implement the scoped feature, run useful checks and map the results to the spec |
+| `/spec-test` | Run useful functional, fidelity and regression checks against the requested scope |
 | `/spec-journey` | Create, edit, bootstrap, impact-check, inspect, compile, and run global User Journeys v2 across multiple features |
-| `/spec-check` | Compare spec vs actual code — find gaps, verify AC, report Penflow contract status, detect visual drift; `--pre-impl` runs a read-only pre-implementation cross-artifact Analyze report (no writes) |
+| `/spec-check` | Review spec against actual behavior and evidence. Use `--pre-impl` for read-only pre-implementation analysis |
 | `/spec-doctor` | Project health audit — orchestrates coherence validation and reports stale mappings, missing tests, runner drift, unenforced hooks, lifecycle gaps, visual orphans |
 | `/spec-fix` | Fix implementation gaps from spec-check — functional and visual corrections with retry loop |
 | `/spec-explain` | "How does X work?" — living documentation from spec + diagrams + history |
 | `/spec-stack` | Evolve your stack and analyze impact on existing features |
-| `/spec-feature` | Full pipeline: specify → clarify → plan → analyze → implement → test, with validation gates between phases |
-| `/spec-preflight` | Verify tooling, auth, and API tokens before starting implementation — runs auto-install, detects blockers, gates feature work |
+| `/spec-feature` | Specify, plan, implement, check and obtain one independent final review |
+| `/spec-preflight` | Inspect the prerequisites relevant to the requested work |
 | `/spec-hooks` | Show, create, or edit lifecycle hooks for a command |
 | `/spec-play-coverage` | Open spec coverage playground with live grep data |
 | `/spec-ship` | Batch autopilot: ship multiple features from roadmap end-to-end |
@@ -140,7 +154,7 @@ A starter template is shipped under
 
 See [`system/integrations.md`](system/integrations.md) for the full
 specification (eligibility rule, override scope, template variables,
-chained-pipeline semantics, `--economy` mode limitation). Diagnostic:
+inline, delegated and resumed phase semantics). Diagnostic:
 `livespec integrations list` or `/spec-hooks <command>`.
 
 Implementation steps and pre-commit finalization use an independent read-only native quality reviewer with effort `high`. Read the [review protocol and legacy user-hook replacement procedure](system/hooks.md#native-quality-review); the review preserves the index and blocks on unresolved findings or incomplete evidence. Existing Spec/Plan, conventions and acceptance gates remain required.
@@ -215,10 +229,10 @@ Run each command individually with full control at every stage:
 Run the full pipeline in one command with validation gates between each phase:
 
 ```bash
-# Interactive (default) — pauses for your approval between phases
+# Standard workflow
 /spec-feature "User can filter by date"
 
-# Automatic — no pauses, auto-retries if plan review fails
+# Autonomous workflow within the approved scope
 /spec-feature "User can filter by date" --auto
 
 # Resume an interrupted pipeline
@@ -312,7 +326,7 @@ The [approved mockup workflow](system/review-led-delivery.md#approved-mockup-fid
 
 ### `/spec-test`
 
-Audit test coverage against AC, generate missing tests from Gherkin scenarios, execute the full suite, and capture visual baselines.
+Run the selected product checks and report observed results. For visual work, keep functional tests, reference fidelity and regression observations distinct.
 
 ```bash
 /spec-test profile-photos                 # Test one feature
@@ -383,7 +397,7 @@ View current stack, analyze change impact, create Architecture Decision Records.
 
 ### `/spec-feature`
 
-Full pipeline: specify → clarify → plan → plan review → analyze → implement, with validation gates.
+Specify, plan, implement, run useful checks and obtain independent final review.
 
 ```bash
 /spec-feature "Real-time notifications"              # Interactive
@@ -410,7 +424,7 @@ Key flags: `--format compact|full|json`, `--strict`, `--fix-plan`, `--apply-clea
 
 ### `/spec-preflight`
 
-Verify tooling, authentication, and API tokens are ready before implementation. Auto-installs what it can, groups human blockers, gates feature work until all critical checks pass.
+Inspect the tooling, authentication and resources needed for the requested work. For design work, verify the selected reference and configured tools.
 
 ```bash
 /spec-preflight                     # Full preflight check
@@ -452,26 +466,15 @@ Key flags: `--roadmap`, `--features`, `--json`
 
 ---
 
-For explicit historical diagnostics, read [Penflow certification](system/testing/penflow-contract.md) for the distinction between
-noncertifying READY inspection and current PASS certification. Workflow callers select
-`--required-profile design|implementation`; implementation also receives an independent
-`--build-manifest` from its runner. This certification requires its evidence and a compatible Penflow CLI.
+## Compatibility and historical diagnostics
 
-Historical visual lifecycle closure checks the approved FR/AC selection and bound plan-review history. Read [the standard approved mockup workflow](system/review-led-delivery.md#approved-mockup-fidelity) for current feature delivery.
+Explicit `livespec goal`, `livespec visual-gate` and `livespec finalize` diagnostics preserve their own evidence contracts and exit codes. Historical goal runs retain an outcome goal and an executable stop condition. The generated Git hook is advisory. Migrate LiveSpec-owned hooks explicitly and preserve custom hooks.
+
+For an existing Penflow project, read [the historical certification reference](system/testing/penflow-contract.md). Under an explicitly selected diagnostic, retain the accepted design or implementation profile and independent `--build-manifest` when required. READY inspection and PASS certification have separate meanings. Use the compatible executable for the selected historical operation and keep its actual result. An authorized Brainstorm workspace import is covered by [the installation compatibility procedure](.agent-sync/skills/spec-init/installation.md#optional-historical-workspace-import).
 
 ## Project Structure Created by `/spec-init`
 
 ```
-# Optional: imported from a Brainstorm `handoff/penflow/` folder, legacy `penflow/`, or created by later UI workflow.
-penflow/
-├── flow-ui-contract/       ← Flow/screen specs used to generate semantic tree
-├── ui.pen                  ← Canonical Pencil/Penflow source; no other .pen is allowed
-├── semantic-ui-tree.json   ← Primary UI behavior contract
-├── expected-ui-tree.json   ← Design-derived structural baseline
-├── code-ir.json            ← UI implementation handoff
-├── actual-ui-tree.json     ← Runtime tree from external adapter
-└── run-report.json         ← C51 report revalidated for explicit design/implementation closure
-
 .specs/
 ├── README.md               ← Spec registry and artifact index (auto-maintained)
 ├── spec-system.md          ← The rules (READ FIRST — every tool reads this)
@@ -726,21 +729,12 @@ livespec validate --scorecard            # Quality scorecard
 livespec validate --contradiction-only   # Contradiction detection
 ```
 
-### Visual gate
+### Historical visual diagnostics
 
-For features that produce UI, `/spec-check`, `/spec-fix`, `/spec-test`, and `/spec-feature` MUST call the canonical visual gate before reporting `done`:
-
-```bash
-livespec visual-gate certify --feature <slug> --command <spec-*> --target <t> --run-id <run-id> --json
-livespec visual-gate validate --feature <slug> --command <spec-*> --target <t> --receipt <receipt-path> --json
-livespec visual-gate cleanup  --feature <slug> --dry-run         # then --apply (archive is the default mode)
-livespec visual-gate promote  --feature <slug> --target <t> --screen <s> --run-id <ts>
-```
-
-Exit codes: `0` PASS · `6` FAIL (link copy, runtime under `.specs/design/screens/`, alignment FAIL) · `7` BLOCKED (mockup / baseline registry / compare report missing) · `8` cleanup drift.
+When explicitly requested, `livespec visual-gate` inspects legacy workspace evidence and visual registry layout. Read [the CLI reference](docs/cli-reference.md#livespec-visual-gate) for the actual subcommands and exit codes. For current UI delivery, read [the approved reference procedure](system/review-led-delivery.md#approved-mockup-fidelity).
 
 <!-- @spec FR-004: Proof docs — .specs/features/067-visual-preview-proof-publishing/spec.md#fr-004 -->
-The visual-gate receipt is the pixel-fidelity oracle: `goal prove` accepts `{"visual_evidence_receipt_path":"<receipt-path>"}` only. Human-visible proof is separate: every validation PNG touched by `/spec-test`, `/spec-feature`, or `/spec-fix` must also print `![visual proof](/absolute/path/to/image.png)`, register `visual-preview url /absolute/path/to/image.png`, and report `Open for annotation: http://127.0.0.1:<port>/i/<id>`. If the CLI is missing, keep the Markdown image proof and print `Visual preview: unavailable - visual-preview CLI missing`; never forge a preview URL.
+When the user requests visual annotation links, keep the original capture and use the project's permitted visual preview workflow. Preserve any access or publication limits for the reference and the product capture.
 
 Canonical layout (no duplicate physical copies):
 
@@ -753,9 +747,9 @@ Canonical layout (no duplicate physical copies):
 
 See [docs/cli-reference.md](docs/cli-reference.md#livespec-visual-gate) for the full contract.
 
-### Registry finalization
+### Historical registry finalization
 
-End-of-command registry updates (feature changelog, global `.specs/changelog.md`, README row + Recent Activity, spec status, and the existing roadmap checkbox for Implemented closure) are written deterministically and idempotently by `livespec finalize` under `.specs/.LOCK`. The six registry-finalizing commands (`/spec-specify`, `/spec-plan`, `/spec-implement`, `/spec-fix`, `/spec-stack`, `/spec-feature`) prove the `finalize.registry` goal task with the verify receipt:
+For the explicitly selected historical workflow, end-of-command registry updates (feature changelog, global `.specs/changelog.md`, README row + Recent Activity, spec status, and the existing roadmap checkbox for Implemented closure) are written deterministically and idempotently by `livespec finalize` under `.specs/.LOCK`. The six registry-finalizing commands (`/spec-specify`, `/spec-plan`, `/spec-implement`, `/spec-fix`, `/spec-stack`, `/spec-feature`) prove the `finalize.registry` goal task with the verify receipt:
 
 ```bash
 livespec finalize apply  --feature <slug> --command <spec-*> --entry-file <entry.md> [--status <Status>] [--retry]

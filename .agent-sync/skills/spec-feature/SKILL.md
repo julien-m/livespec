@@ -11,6 +11,8 @@ Read [review led delivery](../../../system/review-led-delivery.md) before acting
 
 Treat [the former certification workflow](certification.md) as an explicit historical diagnostic only. Do not load or execute it during normal delivery. Historical CLI checks keep their real verdicts and never become automatic delivery prerequisites.
 
+Read [runtime injection](../../../system/integrations.md#runtime-injection) for write-enabled command and phase boundaries. Use the effective `feature`, `specify` and `plan` names when those boundaries run inline or through an executor. Preserve consumed boundaries on resume and use the same approved reference revisions across handoffs.
+
 ## Work
 
 1. Read the requested feature, project context and applicable conventions. Reuse existing spec, plan, decisions and implemented code on resume; do not restart completed work.

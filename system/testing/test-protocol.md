@@ -5,13 +5,15 @@
 
 ---
 
-## Visual Infrastructure Requirements
+Report functional, design fidelity and regression observations separately. Apply [the approved reference procedure](../review-led-delivery.md#approved-mockup-fidelity) for covered UI.
 
-Visual testing requires the following setup before tests can capture baselines:
+## Optional Playwright regression setup
+
+For a project that uses the Playwright helpers, use this setup when capturing regression baselines.
 
 1. **Playwright installation** — Verify `@playwright/test` is in `package.json` dev dependencies
 2. **Visual helper scaffold** — `tests/e2e/helpers/visual.ts` provides `captureBaseline()`, `compareRegression()`, and `compareDesign()` utilities
-3. **Design mockups** — Reference `.specs/design/screens/` for Pencil-generated screen images to compare against
+3. **Design references** — Resolve the approved revision from the feature spec for fidelity comparison, if applicable
 4. **Visual test mapping** — `.specs/testing/strategy.md` documents the mapping of features to visual test files (convention: `src/components/Button.tsx` → `tests/e2e/components/**/*button*`)
 5. **Baseline storage** — `.specs/features/{NNN}/baselines/` holds baseline PNG files, committed only after Phase 4 non-visual tests pass
 6. **Dependencies** — Ensure `pixelmatch` and `sharp` are installed (via `bun add -d` if needed)
@@ -31,7 +33,7 @@ Read [`visual-baselines.md`](visual-baselines.md) for screenshot capture protoco
 
 All commands come from the **Resolved Test Commands** table in `plan.md` or `.specs/testing/strategy.md`. Never hardcode commands.
 
-**Standalone test validation:** `/spec-test` orchestrates the full test lifecycle — audit AC coverage, generate missing tests from Gherkin, execute the suite, capture visual baselines, and produce a report. Referenced by `/spec-implement` Phase 6, `/spec-feature` Phase 3.5, and `/spec-ship` Step 3.5.
+`/spec-test` selects useful coverage and executes the relevant checks. Report actual results to the independent review. Capture visual baselines when the project uses them and the scope calls for it.
 
 ---
 

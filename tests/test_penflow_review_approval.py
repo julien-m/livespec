@@ -126,6 +126,7 @@ def _approved(project: ReviewProject) -> dict[str, Any]:
     return baseline
 
 
+@pytest.mark.requires_penflow_cli
 def test_exact_snapshot_review_and_replay_publish_one_authority(project: ReviewProject) -> None:
     snapshot = project.snapshot()
     result = project.result(snapshot)
@@ -145,6 +146,7 @@ def test_exact_snapshot_review_and_replay_publish_one_authority(project: ReviewP
     assert sorted((project.root / ".specs/penflow-approvals").iterdir()) == archived
 
 
+@pytest.mark.requires_penflow_cli
 def test_history_rechecks_immutable_bytes_on_every_invocation(project: ReviewProject) -> None:
     baseline = _approved(project)
     require_approved_requirements(project.root, FEATURE)
@@ -154,6 +156,7 @@ def test_history_rechecks_immutable_bytes_on_every_invocation(project: ReviewPro
         require_approved_requirements(project.root, FEATURE)
 
 
+@pytest.mark.requires_penflow_cli
 def test_shared_archive_cannot_satisfy_another_expected_raw_hash(project: ReviewProject) -> None:
     project.plan.write_bytes(project.spec.read_bytes())
     baseline = _approved(project)
@@ -183,6 +186,7 @@ def test_shared_archive_cannot_satisfy_another_expected_raw_hash(project: Review
         approval_engine.validate_approval_history(project.root, baseline)
 
 
+@pytest.mark.requires_penflow_cli
 @pytest.mark.parametrize("target", ["spec", "plan"])
 def test_changed_review_inputs_cannot_publish(project: ReviewProject, target: str) -> None:
     result = project.result(project.snapshot())
@@ -193,6 +197,7 @@ def test_changed_review_inputs_cannot_publish(project: ReviewProject, target: st
     assert not project.baseline.exists()
 
 
+@pytest.mark.requires_penflow_cli
 def test_only_lifecycle_metadata_can_change_after_approval(project: ReviewProject) -> None:
     _approved(project)
     project.spec.write_text(
@@ -206,6 +211,7 @@ def test_only_lifecycle_metadata_can_change_after_approval(project: ReviewProjec
         require_approved_requirements(project.root, FEATURE)
 
 
+@pytest.mark.requires_penflow_cli
 @pytest.mark.parametrize("change", ["category", "predicate"])
 def test_changed_outcome_mapping_blocks_current_approval(
     project: ReviewProject, change: str
@@ -222,6 +228,7 @@ def test_changed_outcome_mapping_blocks_current_approval(
         require_approved_requirements(project.root, FEATURE)
 
 
+@pytest.mark.requires_penflow_cli
 def test_baseline_deletion_does_not_reset_adopted_authority(project: ReviewProject) -> None:
     _approved(project)
     project.baseline.unlink()
@@ -229,6 +236,7 @@ def test_baseline_deletion_does_not_reset_adopted_authority(project: ReviewProje
         project.snapshot()
 
 
+@pytest.mark.requires_penflow_cli
 def test_reviewed_reduction_retains_previous_approval(project: ReviewProject) -> None:
     old = _approved(project)
     old_bytes = project.baseline.read_bytes()
@@ -262,6 +270,7 @@ def test_reviewed_reduction_retains_previous_approval(project: ReviewProject) ->
     require_approved_requirements(project.root, FEATURE)
 
 
+@pytest.mark.requires_penflow_cli
 def test_unselected_backlog_is_ignored_but_caller_selection_is_enforced(
     project: ReviewProject,
 ) -> None:
@@ -274,6 +283,7 @@ def test_unselected_backlog_is_ignored_but_caller_selection_is_enforced(
         require_approved_requirements(project.root, "999-backlog")
 
 
+@pytest.mark.requires_penflow_cli
 def test_wrapper_pass_cannot_override_actual_blocking_review(project: ReviewProject) -> None:
     result_path = project.result(project.snapshot())
     result = _read_json(result_path)
@@ -288,6 +298,7 @@ def test_wrapper_pass_cannot_override_actual_blocking_review(project: ReviewProj
     assert not project.baseline.exists()
 
 
+@pytest.mark.requires_penflow_cli
 def test_mutated_immutable_review_source_blocks_reclosure(project: ReviewProject) -> None:
     baseline = _approved(project)
     archived = project.root / baseline["sources"][0]["reviewed_snapshot"]["path"]
@@ -296,6 +307,7 @@ def test_mutated_immutable_review_source_blocks_reclosure(project: ReviewProject
         require_approved_requirements(project.root, FEATURE)
 
 
+@pytest.mark.requires_penflow_cli
 def test_review_result_cannot_name_a_different_input_digest(project: ReviewProject) -> None:
     result_path = project.result(project.snapshot())
     result = _read_json(result_path)
@@ -306,6 +318,7 @@ def test_review_result_cannot_name_a_different_input_digest(project: ReviewProje
     assert not project.baseline.exists()
 
 
+@pytest.mark.requires_penflow_cli
 @pytest.mark.parametrize("severity,requirement", [("BLOCKING", "FR-001"), ("INFO", "FR-999")])
 def test_review_findings_are_checked_beyond_pass_label(
     project: ReviewProject, severity: str, requirement: str
@@ -333,6 +346,7 @@ def test_review_findings_are_checked_beyond_pass_label(
     assert not project.baseline.exists()
 
 
+@pytest.mark.requires_penflow_cli
 def test_interrupted_baseline_publication_can_retry_same_review(
     project: ReviewProject, monkeypatch: pytest.MonkeyPatch
 ) -> None:

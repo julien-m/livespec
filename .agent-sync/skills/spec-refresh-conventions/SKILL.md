@@ -143,7 +143,7 @@ If `--dry-run` is passed, run Steps 1-3 and display the report at Step 5, but do
 > Machine-readable task inventory parsed by `livespec goal render`.
 > Format: `- [branch] task description`
 > Active branches per run:
-> `always` · `visual` (UI feature with ## Screens, no --no-visual) · `penflow` (visual + penflow/ dir exists) · `generate` (no --audit-only, no --no-generate) · `visual-generate` (visual + generate both active) · `execute` (no --audit-only)
+> `always` · `visual` (UI feature with ## Screens, no --no-visual) · `penflow` (explicit historical inventory only) · `generate` (no --audit-only, no --no-generate) · `visual-generate` (visual + generate both active) · `execute` (no --audit-only)
 
 ### Phase 1 — Guard
 

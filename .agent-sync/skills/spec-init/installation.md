@@ -8,21 +8,20 @@ Read [review led delivery](../../../system/review-led-delivery.md) first. Read o
 - For an interview, establish vision, users/roles and actions, core scope, constraints (scale, regions, budget, compliance), integrations and existing code. Confirm meaningful product/stack choices before writing them as decisions.
 - For autonomous `--from-code`, use supported manifests and real code only. Retain Unknown business fields, conflicting/malformed observations and unavailable tools; do not infer a backlog or a working deployment.
 - Read the applicable stack decisions and testing conventions; choose required test types from observed components. Keep ADRs for substantive choices, with alternatives and rationale. Developer tooling and design tools remain optional unless the user made them requirements.
-- Preserve existing design, screen indexes, themes and source files. Supplied Penflow/design artifacts are context, not automatic behavioral certification. Authenticated `penflow-contract bootstrap` is a separate explicitly requested operation: preserve its actual refusal and ancestry result without making that certificate an init prerequisite. Never overwrite an existing workspace or invent authority.
+- Preserve existing design, screen indexes, themes and source files. Record imported artifacts and any existing approval. Keep the actual ancestry and verdict from any explicitly selected historical workspace import.
 
 ## Design imports and optional direction
 
 - Inspect an existing design-tool choice as context; configuring a global tool/provider is a separate explicit choice, never an automatic bootstrap action. Preserve an explicit `tool: none`.
 - For supplied design exports, prefer `handoff/livespec/mockups/` and sibling `ui.fig`/`ui.excalidraw`/`ui.html`, then legacy `.brainstorm` equivalents. Preserve original files, imported screen metadata/index and optional theme CSS/metadata; do not overwrite an existing import without the selected force authority and backup.
-- Keep Penflow `.pen` sources at root `penflow/ui.pen`, distinct from screen exports. An absent source stays `ABSENT`, not a fabricated contract or imported ancestry.
 - Design direction extraction carries only supplied text: optional `default-direction` and an imported `## Design direction` in `.specs/design/theme.md` are informative creative context, never validation criteria. Omit absent direction rather than adding placeholders.
 - Prefer `handoff/livespec/theme.css`, then legacy `.brainstorm/theme.css`; import supplied CSS into `.specs/design/theme.css` and document its source and informative direction in `.specs/design/theme.md`. Preserve existing theme files unless an authorized overwrite has its backup; absent themes stay absent. Downstream commands use the imported project files, not a continuing Brainstorm dependency.
 
-### Penflow workspace import
+### Optional historical workspace import
 
-- Inspect the Brainstorm `handoff/penflow/` or legacy `penflow/` directory, in that order: `<brainstorm-project>/handoff/penflow`, then `<brainstorm-project>/penflow`. Preserve an existing root `penflow/`; a copy alone proves no ancestry.
-- When the user's request or selected design setup authorizes the import, run `livespec penflow-contract bootstrap --project . --source <brainstorm-project>/handoff/penflow --source-project <brainstorm-project>` from the target project; for the legacy source substitute `--source <brainstorm-project>/penflow`. No additional literal confirmation is required for that already authorized operation. The existing CLI owns source validation, archive/identity checks and atomic publication; preserve its refusal without overwriting the workspace or inventing ancestry. This operation is not a required certificate for initialization or feature work.
-- If neither source exists, continue from scratch: create no Brainstorm dependency or fabricated contract. Run `livespec penflow-contract status --project . --json` only within the authorized design scope, retain its real `state: absent` when observed and continue; an unexecuted status is `NOT_RUN`, not an observed absence. The first UI feature may establish root `penflow/` artifacts. After an authorized import, inspect actual status; screens remain visual exports, not the behavioral contract.
+- When the user explicitly selects a Penflow import, inspect `<brainstorm-project>/handoff/penflow`, then the legacy `<brainstorm-project>/penflow`. Preserve an existing root workspace and its ancestry.
+- Run `livespec penflow-contract bootstrap --project . --source <brainstorm-project>/handoff/penflow --source-project <brainstorm-project>` from the target project. Use `<brainstorm-project>/penflow` for a selected legacy source. Preserve actual source validation and refusal. Inspect status after an authorized import and report what was observed.
+- Initialize normally when no import is selected or available. A new project can use portable design exports or work without a design reference.
 
 ## Phase C — Installation (Automatic)
 

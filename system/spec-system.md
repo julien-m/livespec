@@ -423,9 +423,13 @@ A plan adds no mechanism that traces to no FR, AC or constitution rule; the plan
 
 A confined bug in an implemented feature can skip whole-feature readiness when `livespec bugfix gate` proves four conditions: owner feature identified (`spec.md` + `implementation.md`), no FR/AC/SC definition or Gherkin change in any `spec.md`, a regression test RED before and GREEN after (same test command, runner-owned receipts from `livespec bugfix capture`), and a diff within `max_files`/`max_lines` (defaults 8/300, `.specs/bugfix.yaml` read at the base revision). A cited requirement (`--requirement`) is checked alone; an uncited implementation bug needs no review; the feature-scope conventions gate still applies. Any failed condition prints `Bugfix gate: FALLBACK` with its reasons and the complete gate `livespec validate <feature-dir> --progression implement`. `livespec bugfix record` writes the Bugfix changelog entry and the `## Bugfix Receipts` row of `implementation.md`.
 
-### When working with DESIGN mockups
+### When working with design references
 
-For standard delivery, follow [approved mockup fidelity](review-led-delivery.md#approved-mockup-fidelity) from the selected runtime. Use the project's existing canonical Penflow document. The numbered procedure below describes the historical visual diagnostics.
+Follow [approved mockup fidelity](review-led-delivery.md#approved-mockup-fidelity) from the selected runtime. Record a readable approved revision per affected screen state and profile in `## Screens` or a linked design inventory. Use `.specs/design/screens/` for portable design exports when convenient. Keep the optional `**Design direction:**` line for informative creative context. Review matching reference and running product captures before accepting covered UI. Features without a required or approved design use the functional specification and normal product checks.
+
+#### Historical visual diagnostics
+
+Apply the following conventions only when evaluating a historical project or receipt that used them.
 
 1. Design mockup screenshots are centralized in `.specs/design/screens/`; Penflow projects keep the canonical `.pen` source at `penflow/ui.pen`
 2. PNGs in `screens/` are the reference for implementation — always the latest version

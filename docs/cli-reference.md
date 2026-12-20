@@ -462,14 +462,24 @@ LIVESPEC preflight · OK · failed=0 · manual_required=0 · installed=1
 
 ---
 
+## `livespec design-alignment compare`
+
+Compare normalized design and runtime JSON for one screen. Either file can contain one screen object with `support` and `nodes`, or a `screens` array keyed by each entry's `id`. Use the actual runner for the runtime contract. Read [the comparison protocol](../system/testing/design-alignment.md) for the supported fields.
+
+```bash
+livespec design-alignment compare --design <design.json> --runtime <runtime.json> --screen <id> --output-dir <reports> --json
+```
+
+Exit `0` for alignment, `1` for a divergence and `2` when comparison is blocked by inputs or incompatible support. PNG and editor projects are design references for the [ordinary UI review](../system/review-led-delivery.md#approved-mockup-fidelity). This comparator takes normalized JSON.
+
 ## `livespec visual-gate`
 
-Aggregate Penflow + design-alignment + registry-link checks for one feature/target. Called by `/spec-check`, `/spec-fix`, `/spec-test`, `/spec-feature` before they can mark a visual step done.
+Aggregate design-alignment, registry-link and applicable historical contract checks for one feature and target. Invoke this diagnostic explicitly. The standard review examines actual runtime observations under [the approved reference procedure](../system/review-led-delivery.md#approved-mockup-fidelity).
 
 ### Subcommands
 
 * `validate --feature <slug> [--command spec-check|spec-fix|spec-test|spec-feature] [--target web|ios|android|tauri] [--strict-links/--no-strict-links] [--project <path>] [--json]`
-  * Runs the deterministic visual-feature detection (P0-A), aggregates Penflow contract status, per-screen design-alignment reports, registry-link contract (symlink default with manifest fallback), and the runtime-under-`design/screens` detector.
+  * Detects visual features and aggregates applicable historical Penflow status, per-screen design-alignment reports, registry-link contract (symlink default with manifest fallback), and the runtime-under-`design/screens` detector.
   * Exit `0` (PASS), `6` (FAIL), or `7` (BLOCKED).
 * `cleanup --feature <slug> [--dry-run/--apply] [--delete --force-delete] [--project <path>] [--json]`
   * Detects runtime captures misplaced under `.specs/design/screens/<slug>/` whose sha256 matches an approved baseline. Default is `--dry-run` (archive mode is the only non-destructive mode and is implicit). `--apply` quarantines into `.specs/design/_quarantine/<ts>/`. `--delete` requires `--force-delete`.

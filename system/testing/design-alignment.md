@@ -2,34 +2,17 @@
 
 <!-- @spec FR-001: Global design alignment workflow — .specs/features/047-design-alignment-gate/spec.md#fr-001 -->
 
-> Reusable LiveSpec workflow derived from the CloudSkill Playbook — Mockup-Code Alignment.
-> It aligns the canonical Pencil mockup (`penflow/ui.pen`) with runtime UI contracts before approving a first or refreshed screenshot baseline.
-
-## Purpose
-
-Use this protocol whenever a visual feature starts from a new mockup, a changed `penflow/ui.pen` design source, or a redesigned screen/state. It prevents the first screenshot baseline from becoming an accidental snapshot of an incorrect implementation.
-
-`Design Alignment Verdict: PASS | FAIL | BLOCKED`
+Use `livespec design-alignment compare` when normalized design and runtime contracts are available. For visual acceptance, read [the matched capture procedure](../review-led-delivery.md#approved-mockup-fidelity). A team can also compare approved and runtime captures manually during review.
 
 | Verdict | Meaning | Exit code |
 |---|---|---|
-| `PASS` | Design support matches runtime support and all required nodes/properties align. | 0 |
-| `FAIL` | Support matches, but runtime nodes/tokens/layout/states diverge from `penflow/ui.pen`. | 1 |
-| `BLOCKED` | Inputs or support are not comparable: missing `penflow/ui.pen`, missing runtime capture, frame/safe-area/header/DPR/shape mismatch, or unreadable contract. | 2 |
+| `PASS` | Design and runtime support and inspected node properties align. | 0 |
+| `FAIL` | Support matches and a compared node or property differs. | 1 |
+| `BLOCKED` | An input is missing, invalid or incompatible with the other capture's support. | 2 |
 
-## Invocation Point
+## Normalized JSON inputs
 
-`/spec-test --visual` runs this protocol before baseline capture when:
-
-- the feature has a `## Screens` section, and
-- `penflow/ui.pen` exists, and
-- the screen has no approved baseline, or the stored design hash differs from the current design source.
-
-For unchanged screens with approved baselines, use `system/testing/visual-baselines.md` instead.
-
-## Worker: Pencil to Design Contract
-
-The design extractor reads `penflow/ui.pen`, verifies support normalization first, then emits one design contract per screen:
+Pass `--design <design.json> --runtime <runtime.json> --screen <id> --output-dir <reports>`. Use the same screen state and profile for both files. Provide a single object as shown below or a `screens` array whose entries contain an exact matching `id`. Include a `support` object and `nodes` array. Use each node's `id` or `name` for identity. The CLI loads these contracts directly. Design export and runtime extraction are performed by the project's chosen tooling.
 
 ```json
 {
@@ -65,7 +48,7 @@ The design extractor reads `penflow/ui.pen`, verifies support normalization firs
 }
 ```
 
-The extractor must output `SUPPORT_MATCH: yes/no` with details for frame, shape, safe-area, header/status bar, visible time if present, and decorative shell status.
+The comparator checks width, height, DPR, orientation, shape, top safe area, header height and decorative shell from the supplied `support` objects. For the visual review, record other profile settings and any relevant system chrome.
 
 ## Validator: Runtime Contract to Design Contract
 
@@ -89,7 +72,7 @@ The validator compares:
 ## Acceptance Rules
 
 - Fuzzy matching is not passing.
-- Color variable aliases are acceptable only when the resolved value equals the Pencil color.
+- Color variable aliases are acceptable only when the resolved value equals the approved design value.
 - Spacing and bounds may use a documented ±1px tolerance.
 - Missing states fail unless a platform-specific accessible alternative is documented.
 - Support mismatches are `BLOCKED`, not warnings.
@@ -97,7 +80,7 @@ The validator compares:
 
 ## Artifacts
 
-Store artifacts under the feature:
+A useful feature-local output layout is:
 
 ```text
 .specs/features/NNN-feature/design-alignment/
@@ -108,4 +91,4 @@ Store artifacts under the feature:
 └── design-alignment.manifest.json
 ```
 
-`/spec-test --visual` includes the verdict and report path in `checks/YYYY-MM-DD-test.md`.
+Link the actual verdict and report path in the review when you run the comparator. Keep the approved reference and matched capture accessible for direct inspection.

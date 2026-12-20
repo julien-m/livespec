@@ -30,9 +30,8 @@ This module is the in-process implementation of F045's two new producers:
 - :func:`run_mockup_derived` — Mode C — short 5-question interview for
   non-visual sections; visual sections are populated as
   ``(to fill later — populated from mockup analysis)`` placeholders. The
-  stack does not currently include image-decoding or Pencil-decode
-  capability, so visual content stays as a placeholder hook (validator
-  returns ``WARNING``, never ``FAIL``).
+  visual content stays as a placeholder for review (validator returns
+  ``WARNING``, never ``FAIL``).
 - :func:`apply_validation_gate` — wraps :func:`validate_behavioral` and
   enforces FAIL → discard + ``BLOCKED`` + non-zero exit (FR-009).
 
@@ -62,6 +61,7 @@ from validator.behavioral_grammar import (
     MANDATORY_FLOW_SECTIONS,
     MANDATORY_SCREEN_SECTIONS,
     VALIDATION_RESULT,
+    select_behavioral_mockup,
     validate_behavioral,
 )
 from validator.native_behavioral_templates import (
@@ -238,33 +238,18 @@ def run_native_interview(
 # ─── Mode C — Mockup-derived ─────────────────────────────────────────────────
 
 
-def _pick_priority_mockup(mockup_paths: list[Path]) -> Path | None:
-    """Return the highest-priority readable mockup path, or ``None``.
-
-    Selection order: `.pen` first, then `.png`. A file with size 0 is
-    treated as unreadable and skipped (FR-013 fallback).
-    """
-    by_ext: dict[str, Path] = {}
-    for path in mockup_paths:
-        try:
-            if not path.exists() or os.stat(path).st_size <= 0:
-                continue
-        except OSError:
-            continue
-        by_ext.setdefault(path.suffix.lower().lstrip("."), path)
-    for ext in ("pen", "png"):
-        if ext in by_ext:
-            return by_ext[ext]
-    return None
-
-
 def run_mockup_derived(
     slug: str,
     specs_root: Path,
     *,
     asker: Callable[[InterviewQuestion], str],
-    mockup_paths: list[Path],
+    mockup_paths: list[Path] | None = None,
     log: Callable[[str], None] | None = None,
+    spec_path: Path | None = None,
+    state: str | None = None,
+    profile: str | None = None,
+    variant: str | None = None,
+    historical: bool = False,
 ) -> NativeArtefact:
     """Run the Mode C mockup-derived generator for a screen ``slug``.
 
@@ -278,8 +263,13 @@ def run_mockup_derived(
         slug: Screen slug.
         specs_root: ``.specs`` root directory.
         asker: Injected interview prompt callable.
-        mockup_paths: Candidate mockup file paths in priority order.
+        mockup_paths: Optional candidate paths supplied by the caller.
         log: Optional structured logger; defaults to writing to stderr.
+        spec_path: Feature spec containing declared screen references.
+        state: Optional exact state identifier.
+        profile: Optional exact capture profile identifier.
+        variant: Optional exact variant identifier.
+        historical: Use the legacy candidate order for an explicit F045 replay.
 
     Returns:
         A :class:`NativeArtefact` with ``derivedFrom: native-mockups`` in
@@ -288,15 +278,21 @@ def run_mockup_derived(
     """
     emit: Callable[[str], None] = log or (lambda msg: print(msg, file=sys.stderr))
 
-    chosen = _pick_priority_mockup(mockup_paths)
+    chosen = select_behavioral_mockup(
+        slug,
+        specs_root,
+        spec_path=spec_path,
+        state=state,
+        profile=profile,
+        variant=variant,
+        mockup_paths=mockup_paths,
+        historical=historical,
+    )
     if chosen is None:
-        emit("mockup unreadable — falling back to native interview")
+        emit("No unique readable design reference — falling back to native interview")
         return run_native_interview(slug=slug, kind="screen", specs_root=specs_root, asker=asker)
 
-    # Log additional mockups that were ignored, for traceability.
-    for path in mockup_paths:
-        if path != chosen and path.exists():
-            emit(f"additional mockup ignored: {path}")
+    emit(f"Design reference selected for the interview: {chosen}")
 
     # Run non-visual interview (≤ 5 questions, AC-007).
     section_bodies: dict[str, str] = {}

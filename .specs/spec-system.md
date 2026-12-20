@@ -426,19 +426,25 @@ A plan adds no mechanism that traces to no FR, AC or constitution rule; the plan
 
 A confined bug in an implemented feature can skip whole-feature readiness when `livespec bugfix gate` proves four conditions: owner feature identified (`spec.md` + `implementation.md`), no FR/AC/SC definition or Gherkin change in any `spec.md`, a regression test RED before and GREEN after (same test command, runner-owned receipts from `livespec bugfix capture`), and a diff within `max_files`/`max_lines` (defaults 8/300, `.specs/bugfix.yaml` read at the base revision). A cited requirement (`--requirement`) is checked alone; an uncited implementation bug needs no review; the feature-scope conventions gate still applies. Any failed condition prints `Bugfix gate: FALLBACK` with its reasons and the complete gate `livespec validate <feature-dir> --progression implement`. `livespec bugfix record` writes the Bugfix changelog entry and the `## Bugfix Receipts` row of `implementation.md`.
 
-### When working with DESIGN mockups
+### When working with design references
 
-For standard delivery, follow [approved mockup fidelity](../system/review-led-delivery.md#approved-mockup-fidelity). Use the project's existing canonical Penflow document. The numbered procedure below describes the historical visual diagnostics.
+Follow [approved mockup fidelity](../system/review-led-delivery.md#approved-mockup-fidelity) from the selected runtime. Record a readable approved revision per affected screen state and profile in `## Screens` or a linked design inventory. Use `.specs/design/screens/` for portable design exports when convenient. Keep the optional `**Design direction:**` line for informative creative context. It is never an input to fidelity checks. Review matching reference and running product captures before accepting covered UI. Features without a required or approved design use the functional specification and normal product checks.
 
-<!-- @spec FR-010: Screens table format with selector and aa_tolerance — .specs/features/003-visual-testing-fidelity/spec.md#fr-010 -->
+**Read** `$AIRESOURCES/design/references/design-read-protocol.md` when interpreting a design brief for a landing page, portfolio, marketing site or redesign. Carry the supplied creative direction into the specification.
+
+#### Historical visual diagnostics
+
+<!-- @spec FR-010: Historical Screens columns — .specs/features/003-visual-testing-fidelity/spec.md#fr-010 -->
+<!-- @spec FR-005: Document design direction carry — .specs/features/075-design-direction-carry/spec.md#fr-005 -->
+
+Apply the following conventions only when evaluating a historical project or receipt that used them.
 
 1. Design mockup screenshots are centralized in `.specs/design/screens/`; Penflow projects keep the canonical `.pen` source at `penflow/ui.pen`
 2. PNGs in `screens/` are the reference for implementation — always the latest version
 3. Do not create or require `.pen` files under `.specs/design/`; `penflow/ui.pen` is the only Penflow/Pencil source
 4. When a feature modifies existing screens, save the versioned PNG in `screens/<NNN-feature-name>/` and update the latest copy at `screens/<name>.png`
 5. The `## Screens` section in `spec.md` links features to their visual references
-6. <!-- @spec FR-005: Document design direction carry — .specs/features/075-design-direction-carry/spec.md#fr-005 -->
-   The optional `**Design direction:**` line above the Screens table carries the one-line creative direction from brainstorm/Penflow. **Read** `$AIRESOURCES/design/references/design-read-protocol.md` for the source format. It is informative context for implementation — never an input to fidelity checks, visual validation, or any gate.
+6. The optional `**Design direction:**` line above the Screens table carries informative creative context.
 7. Design fidelity threshold is 5% (more permissive than visual regression at `maxDiffPixels: 0`)
 
 #### Multi-Surface Configuration
